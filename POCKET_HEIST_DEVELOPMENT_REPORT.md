@@ -1,7 +1,7 @@
 # POCKET HEIST — Stage 2 Development Report
 
-**Generated:** 2026-12-19 (updated after Pre-Stage 3 Cleanup)  
-**Mode:** Active development — Pre-Stage 3 Cleanup completed (no Stage 3 gameplay features added yet)  
+**Generated:** 2026-12-19 (updated after Client-side Save Layer `js/save.js`)  
+**Mode:** Active development — Stage 3 foundation (`js/save.js`) completed; no egg hatching or roster UI added yet  
 **Authoritative Source:** `app/src/main/assets/pocket_heist/`  
 **Repository VCS Status:** No `.git/` directory exists in this workspace; Git commit history is unavailable. Historical attribution below distinguishes only what is directly verifiable from files on disk (`pocket-heist-stage1.html` vs. current Stage 2 source and `pocket-heist-stage2.html`).
 
@@ -28,8 +28,8 @@ Throughout this report, features are classified using four explicit labels:
 | `build.gradle.kts` | 361 B / 9 L | Root Gradle plugin declarations (`android-application`, `kotlin-compose`, `ksp`, `secrets`, `google-services`). |
 | `gradle/libs.versions.toml` | 6,979 B / 105 L | Version catalog (`agp = 9.1.1`, `kotlin = 2.4.21`, `composeBom = 2026.06.01`, plus unused template libs). |
 | `.env.example` | — | Commented placeholder (`# GEMINI_API_KEY=MY_GEMINI_API_KEY`). No secrets active. |
-| `pocket-heist-stage1.html` | 137,811 B / 4,376 L | Standalone archived **Stage 1** single-file HTML snapshot (intentionally kept as historical archive; outdated vs. Stage 2 source). |
-| `pocket-heist-stage2.html` | 173,259 B / 5,427 L | Standalone **Stage 2** single-file HTML bundle (regenerated after Pre-Stage 3 Cleanup; **byte-for-byte match** with current source). |
+| `pocket-heist-stage1.html` | 137,811 B / 4,376 L | Standalone archived **Stage 1** single-file HTML snapshot (intentionally kept as historical archive; outdated vs. current source). |
+| `pocket-heist-stage2.html` | 180,243 B / 5,658 L | Standalone single-file HTML bundle (regenerated after `js/save.js`; **byte-for-byte match** with all 11 JS modules & CSS in current source). |
 | `.build-outputs/app-debug.apk` | 25,186,828 B | Compiled debug APK produced by `compile_applet` (2026-12-19 08:40). |
 | `debug.keystore` / `debug.keystore.base64` | — | Standard debug signing assets (untouched). |
 | `public/assets/aistudio/JhRdQ1xDrvGzjSkNlqzj7xMRnkWfvIMZ9MQEoPdZLPsFRaAZF9N2N6e0jc_-eU0W8eAizNtI0JI21tG_jlXPFeWZlvglBG-yz_nbJWgvBl5Oe5mUumwKWW11jRRGPVCBrO0dx6N8HgCPKkJFaqhc95ogcx7QZ6P33m-kqF8Th48_f56a4526.jpeg` | 262,040 B | Visual reference attachment. **Not referenced** by `index.html`, JS, CSS, or Android code. |
@@ -53,18 +53,19 @@ Throughout this report, features are classified using four explicit labels:
 ### 1.3 Web Game Source (`app/src/main/assets/pocket_heist/`)
 | File | Bytes / Lines | Status |
 |---|---:|---|
-| `index.html` | 8,165 B / 172 L | Authoritative entry page; loads `css/style.css` and 10 JS scripts in dependency order. |
+| `index.html` | 8,200 B / 173 L | Authoritative entry page; loads `css/style.css` and 11 JS scripts in dependency order. |
 | `css/style.css` | 15,191 B / 761 L | Responsive HUD, touch controls, modals, toast, Stage 2 creature panel & rarity styles. |
-| `js/config.js` | 2,091 B / 90 L | Global constants (`PHConfig`): world size, player physics, camera tuning, palette, initial read-only HUD values. |
-| `js/world.js` | 20,524 B / 585 L | Pure island geometry, pond, waterfall, paths, plaza, dock, buildings, interactables, fences, trees, props, flowers, grass tufts, collision solver (`PHWorld`). |
+| `js/config.js` | 2,085 B / 90 L | Global constants (`PHConfig`): world size, player physics, camera tuning, palette, initial HUD defaults. |
+| `js/save.js` | 6,796 B / 219 L | **Stage 3 foundation module** (`PHSave`): versioned `localStorage` (`'ph_save_v1'`, schema `v1`) persistence for profile, discovered/hatched creature IDs, and egg timer slots. |
+| `js/world.js` | 20,515 B / 585 L | Pure island geometry, pond, waterfall, paths, plaza, dock, buildings, interactables, fences, trees, props, flowers, grass tufts, collision solver (`PHWorld`). |
 | `js/creatures.js` | 7,874 B / 249 L | **Stage 2 module** (`PHCreatures`): 3 creature definitions, idle/walk state machine, territory clamping, greeting behavior, player separation, ambient mote queues. |
-| `js/player.js` | 4,313 B / 142 L | Player movement simulation, accel/decel, dust queue, creature separation, world collision sliding, proximity lookup (`PHPlayer`). |
-| `js/audio.js` | 2,207 B / 82 L | Procedural Web Audio API SFX (`PHAudio`) with `localStorage` mute persistence (`ph_muted`). |
-| `js/sprites.js` | 54,973 B / 1,804 L | Procedural Canvas sprite library (`PHSprites`) with unused external image override registry (`registerSprite`), plus Stage 2 creature renderers. |
-| `js/renderer.js` | 30,770 B / 903 L | Offscreen terrain bake, animated sea/pond/waterfall/foliage, pooled Y-sorted draw list, particles (including creature motes), camera smoothing/clamping, proximity prompt pill (`PHRenderer`). |
-| `js/input.js` | 5,642 B / 187 L | Unified keyboard (`WASD`, Arrows, `E`, `Space`, `Enter`, `Esc`) and mobile pointer-captured virtual joystick + interact button (`PHInput`). |
-| `js/ui.js` | 17,242 B / 284 L | DOM HUD seeding, sound/touch toggles, toast, landmark inspection modals (with inline SVG eggs), Stage 2 creature info modal (with inline SVG portraits & rarity styling), menu controls (`PHUI`). |
-| `js/main.js` | 4,551 B / 157 L | Bootstrap, wiring of all modules, canvas tap-to-inspect, responsive resize/orientation sync, `requestAnimationFrame` loop, `visibilitychange` guard, `window.PocketHeistApp` bridge. |
+| `js/player.js` | 4,304 B / 142 L | Player movement simulation, accel/decel, dust queue, creature separation, world collision sliding, proximity lookup (`PHPlayer`). |
+| `js/audio.js` | 2,198 B / 82 L | Procedural Web Audio API SFX (`PHAudio`) with `localStorage` mute persistence (`ph_muted`). |
+| `js/sprites.js` | 54,964 B / 1,804 L | Procedural Canvas sprite library (`PHSprites`) with unused external image override registry (`registerSprite`), plus Stage 2 creature renderers. |
+| `js/renderer.js` | 30,761 B / 903 L | Offscreen terrain bake, animated sea/pond/waterfall/foliage, pooled Y-sorted draw list, particles (including creature motes), camera smoothing/clamping, proximity prompt pill (`PHRenderer`). |
+| `js/input.js` | 5,633 B / 187 L | Unified keyboard (`WASD`, Arrows, `E`, `Space`, `Enter`, `Esc`) and mobile pointer-captured virtual joystick + interact button (`PHInput`). |
+| `js/ui.js` | 17,378 B / 285 L | DOM HUD seeding (from `PHSave` when passed, else `PHConfig.HUD_INITIAL`), sound/touch toggles, toast, landmark inspection modals, Stage 2 creature info modal, menu controls (`PHUI`). |
+| `js/main.js` | 4,675 B / 161 L | Bootstrap, wiring of all modules (including `PHSave` & discovered-creature persistence on interact), canvas tap-to-inspect, responsive resize/orientation sync, `requestAnimationFrame` loop, `visibilitychange` guard, `window.PocketHeistApp` bridge. |
 
 ---
 
@@ -159,10 +160,10 @@ All Stage 2 code in `creatures.js` **is actively connected** to the game — it 
 - **Remaining QA note (`creatures.js` / `world.js` interaction):** `player.update` applies `creatures.resolvePlayerSeparation` **before** `world.resolveCollisions` (no second pass), so extreme corner pinches between a creature and wall could briefly nudge toward the wall then get resolved by `world.resolveCollisions`, leaving minor overlap only if trapped directly against a collider. Not observed as a failure in headless tests, but worth verifying visually during gameplay QA.
 
 ### 4.3 Intentionally Missing Gameplay Systems (Not Implemented)
-- **Persistence:** Only audio mute state (`localStorage` key `'ph_muted'`) is persisted. Player position, zoom preference, discovered creatures/landmarks, coins, XP, and level are non-persistent.
-- **Egg hatching:** The 3 eggs in `egg_incubator` (`Mossleaf`, `Cinderfox`, `Stormlynx`) are decorative only — no timers, progress, or hatch actions exist.
-- **Creature collection / inventory:** Creatures cannot be befriended, captured, named, housed, or viewed in a roster/collection drawer.
-- **Economy / progression:** `LV 1`, `32%` XP, and `250` coins in `config.js` are static read-only values; no earning, spending, or leveling logic exists.
+- **Partial Persistence Implemented (`js/save.js`):** Audio mute (`'ph_muted'`) and versioned save state (`'ph_save_v1'`, schema `v1` for profile, discovered/hatched creature IDs, and egg timer slots) are now persisted. Player world position and manual zoom level remain session-only.
+- **Egg hatching:** Save schema supports egg slot state (`getEggState` / `setEggState`), but the 3 eggs in `egg_incubator` (`Mossleaf`, `Cinderfox`, `Stormlynx`) remain decorative — no timers, progress UI, or hatch actions exist yet.
+- **Creature collection / inventory UI:** Creature IDs are now recorded in `discoveredCreatures` on inspect, but there is no roster/collection panel or hatch/befriend flow yet.
+- **Economy / progression:** `setProfile` supports clamped persistence, but `LV 1`, `32%` XP, and `250` coins have no earning, spending, or leveling logic yet.
 - **Battles / combat:** None implemented.
 - **Base building / upgrades:** Timberveil Cottage and Egg Incubation Station are non-upgradable static structures.
 - **Raiding:** None implemented.
@@ -172,22 +173,23 @@ All Stage 2 code in `creatures.js` **is actively connected** to the game — it 
 
 ## 5. Source & Build Consistency
 
-- **Authoritative Source:** `app/src/main/assets/pocket_heist/` (`index.html`, `css/style.css`, and 10 files under `js/`).
-- **HTML Module Load Order (`index.html:160-169`):** Classic `<script>` tags (works on both `file://` and `http://` without CORS/ESM issues):
+- **Authoritative Source:** `app/src/main/assets/pocket_heist/` (`index.html`, `css/style.css`, and 11 files under `js/`).
+- **HTML Module Load Order (`index.html:160-170`):** Classic `<script>` tags (works on both `file://` and `http://` without CORS/ESM issues):
   1. `js/config.js` → `PHConfig`
-  2. `js/world.js` → `PHWorld`
-  3. `js/creatures.js` → `PHCreatures`
-  4. `js/player.js` → `PHPlayer`
-  5. `js/audio.js` → `PHAudio`
-  6. `js/sprites.js` → `PHSprites`
-  7. `js/renderer.js` → `PHRenderer`
-  8. `js/input.js` → `PHInput`
-  9. `js/ui.js` → `PHUI`
-  10. `js/main.js` → bootstrap + `window.PocketHeistApp`
+  2. `js/save.js` → `PHSave`
+  3. `js/world.js` → `PHWorld`
+  4. `js/creatures.js` → `PHCreatures`
+  5. `js/player.js` → `PHPlayer`
+  6. `js/audio.js` → `PHAudio`
+  7. `js/sprites.js` → `PHSprites`
+  8. `js/renderer.js` → `PHRenderer`
+  9. `js/input.js` → `PHInput`
+  10. `js/ui.js` → `PHUI`
+  11. `js/main.js` → bootstrap + `window.PocketHeistApp`
 - **Android Loading Mechanism:** `MainActivity.kt:40` loads `file:///android_asset/pocket_heist/index.html` directly from APK assets. It does **not** load either root standalone HTML file.
 - **Standalone Bundle Comparison (verified byte-for-byte):**
-  - `pocket-heist-stage1.html` (137,811 B): **ARCHIVED SNAPSHOT** — intentionally retained as the Stage 1 reference; does not match current Stage 2 source.
-  - `pocket-heist-stage2.html` (173,259 B, 5,427 lines): **CURRENT** — regenerated after Pre-Stage 3 Cleanup; exact byte-for-byte match with `css/style.css` and all 10 JS modules in `app/src/main/assets/pocket_heist/`, with all 10 inline `<script>` blocks passing `vm.Script` syntax checks.
+  - `pocket-heist-stage1.html` (137,811 B): **ARCHIVED SNAPSHOT** — intentionally retained as the Stage 1 reference; does not match current source.
+  - `pocket-heist-stage2.html` (180,243 B, 5,658 lines): **CURRENT** — regenerated after `js/save.js`; exact byte-for-byte match with `css/style.css` and all 11 JS modules in `app/src/main/assets/pocket_heist/`, with all 11 inline `<script>` blocks passing `vm.Script` syntax checks.
 - **Missing/Outdated Assets:** No broken runtime asset links exist. The only unreferenced image is the reference JPEG in `public/assets/aistudio/`. Stale Stage 1 labels in source files and `metadata.json` are now cleared.
 
 ---
@@ -215,9 +217,13 @@ Because no `.git/` repository exists in this workspace, **exact commit history c
   - **Exact files modified (13):** `metadata.json`, `app/src/main/assets/pocket_heist/index.html`, `app/src/main/assets/pocket_heist/css/style.css`, `app/src/main/assets/pocket_heist/js/config.js`, `world.js`, `player.js`, `audio.js`, `sprites.js`, `renderer.js`, `input.js`, `ui.js`, `main.js`, and regenerated `pocket-heist-stage2.html`.
   - **Decision:** Kept `pocket-heist-stage1.html` untouched as an archived Stage 1 snapshot.
   - **Build check:** `compile_applet` succeeded (`STALE_STAGE1_HITS: 0`, `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API` preserved, `pocket-heist-stage2.html` = `173,259` B).
+- **Completed in Client-side Save Layer (`js/save.js`) (verified via unit tests, headless boot test, bundle check, and `compile_applet`):**
+  - **Created:** `app/src/main/assets/pocket_heist/js/save.js` (`PHSave`, key `'ph_save_v1'`, schema `v1`, defensive sanitization/clamping, safe fallback when `localStorage` throws).
+  - **Modified:** `app/src/main/assets/pocket_heist/index.html`, `js/ui.js`, `js/main.js`, and regenerated `pocket-heist-stage2.html` (`180,243` B, `5,658` lines, 11 scripts).
+  - **Verified:** `SAVE_UNIT_TESTS_OK` (defaults, dedupe, reload persistence, profile clamping, egg slot sanitize/clear, immutability, corrupt JSON, version mismatch, reset, throwing `localStorage`), `BOOT_INTEGRATION_OK` (`depth=0`, `badNums=0`, HUD seeded `Wren / LV 3 / 420 / 64%`), all 11 inline scripts matched source byte-for-byte and passed `vm.Script`, and `compile_applet` succeeded.
 - **Unfinished / pending manual review:**
   - Visual, audio, and touch QA on Android streaming emulator / physical device / desktop Chrome.
-  - Stage 3 gameplay implementation (starting with `js/save.js` below).
+  - Remaining Stage 3 gameplay tasks below.
 
 ---
 
@@ -228,8 +234,8 @@ Because no `.git/` repository exists in this workspace, **exact commit history c
 Before expanding into combat, economy, or multiplayer, complete the core single-player loop that the existing world already sets up visually:
 
 1. ~~**Pre-Stage 3 Cleanup (small):**~~ **DONE** — Updated stale Stage 1 text in `metadata.json`, `world.js`, `index.html`, `css/style.css`, and JS file headers; regenerated `pocket-heist-stage2.html`; retained `pocket-heist-stage1.html` as an archived snapshot.
-2. **Next Unfinished Task — Client-side Save Layer (`js/save.js`):** Versioned `localStorage` persistence for coins, XP, level, discovered creatures, and active egg timers (keeps WebView offline-safe without introducing premature backend/Auth complexity).
-3. **Egg Hatching Flow (using the 3 existing eggs):** Wire `egg_incubator` modal cards to start/display countdown timers (or instant debug skip during testing), trigger a hatch celebration animation, and unlock the corresponding species (**Mossleaf → Fernpip**, **Cinderfox → Bramblefox**, **Stormlynx → Tempestlynx**).
+2. ~~**Client-side Save Layer (`js/save.js`):**~~ **DONE** — Versioned `localStorage` persistence (`'ph_save_v1'`, schema `v1`) for profile, discovered/hatched creature IDs, and egg timer slots; wired into `main.js` and `ui.js`.
+3. **Next Unfinished Task — Egg Hatching Flow (using the 3 existing eggs):** Wire `egg_incubator` modal cards to start/display countdown timers (persisted via `PHSave.setEggState` / `getEggState`, optional instant skip for testing), trigger a hatch celebration animation, and unlock the corresponding species (**Mossleaf → Fernpip**, **Cinderfox → Bramblefox**, **Stormlynx → Tempestlynx**).
 4. **Creature Roster / Sanctuary Panel:** Add a HUD button opening a lightweight collection panel showing discovered vs. wild creatures, rarity badges, habitats, and hatched status — reusing the existing `creatureSvg()` portraits and rarity CSS.
 5. **Optional Sprite Pipeline Decision:** Either replace key procedural art via `PHSprites.registerSprite` or defer sprite sheets until Stage 4 once gameplay silhouettes are locked.
 

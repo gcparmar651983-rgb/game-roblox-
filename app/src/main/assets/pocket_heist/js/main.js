@@ -9,6 +9,7 @@
   const world = global.PHWorld;
   const sprites = global.PHSprites;
   const audio = global.PHAudio;
+  const save = global.PHSave.createSave(config);
 
   const canvas = document.getElementById('game-canvas');
   const creatures = global.PHCreatures.createCreatures(world);
@@ -26,6 +27,9 @@
     }
     if (player.nearestInteractable) {
       input.clearKeys();
+      if (player.nearestInteractable.isCreature) {
+        save.recordDiscoveredCreature(player.nearestInteractable.id);
+      }
       ui.openInspectModal(player.nearestInteractable);
     }
   }
@@ -46,7 +50,7 @@
     onMenuOpen: () => {
       if (input) input.clearKeys();
     },
-  });
+  }, save);
 
   input = global.PHInput.createInput({
     joystickZone: document.getElementById('joystick-zone'),

@@ -37,7 +37,7 @@
     return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg3" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#EDF6FF"/><stop offset="52%" stop-color="#7696F2"/><stop offset="100%" stop-color="#3E439B"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg3)" stroke="#232548" stroke-width="3"/><path d="M10 26L19 32L25 20L32 29L39 24" fill="none" stroke="#BDF0FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="40" r="2.6" fill="#FFFFFF"/><circle cx="30" cy="42" r="2.2" fill="#FFFFFF"/><ellipse cx="17" cy="18" rx="4" ry="8" transform="rotate(14 17 18)" fill="rgba(255,255,255,0.45)"/></svg>`;
   }
 
-  function createUI(config, audio, callbacks) {
+  function createUI(config, audio, callbacks, save) {
     const hudName = document.getElementById('hud-name');
     const hudLevel = document.getElementById('hud-level');
     const hudXp = document.getElementById('hud-xp');
@@ -71,11 +71,12 @@
     let activeModal = null; // 'inspect' | 'menu' | null
     let toastTimer = null;
 
-    // Seed static HUD values
-    hudName.textContent = config.HUD_INITIAL.playerName;
-    hudLevel.textContent = `LV ${config.HUD_INITIAL.level}`;
-    hudXp.style.width = `${config.HUD_INITIAL.xpPercent}%`;
-    hudCoins.textContent = String(config.HUD_INITIAL.coins);
+    // Seed HUD values from save layer (falls back to config defaults)
+    const initialProfile = save ? save.get().profile : config.HUD_INITIAL;
+    hudName.textContent = initialProfile.playerName;
+    hudLevel.textContent = `LV ${initialProfile.level}`;
+    hudXp.style.width = `${initialProfile.xpPercent}%`;
+    hudCoins.textContent = String(initialProfile.coins);
 
     function syncSoundIcons() {
       const muted = audio.isMuted();
