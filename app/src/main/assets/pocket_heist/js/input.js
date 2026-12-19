@@ -1,5 +1,5 @@
 /**
- * POCKET HEIST — Stage 1 Unified Input Controller
+ * POCKET HEIST — Unified Input Controller
  * Handles desktop keyboard (WASD, Arrow keys, E/Space interact, Esc close)
  * and mobile virtual joystick with pointer capture + touch interact button.
  */

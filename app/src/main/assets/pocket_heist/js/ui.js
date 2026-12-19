@@ -1,5 +1,5 @@
 /**
- * POCKET HEIST — Stage 1 UI & HUD Manager
+ * POCKET HEIST — UI & HUD Manager
  * Keeps DOM/HUD updates, crisp SVG egg cards, inspection modals, and menu controls
  * cleanly isolated from game loop & physics logic.
  */

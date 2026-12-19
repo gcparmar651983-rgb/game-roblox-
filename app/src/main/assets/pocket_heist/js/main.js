@@ -1,5 +1,5 @@
 /**
- * POCKET HEIST — Stage 1 Main Game Bootstrap & Loop
+ * POCKET HEIST — Main Game Bootstrap & Loop
  * Coordinates world, player physics, input, renderer, audio, and UI modules.
  */
 (function (global) {

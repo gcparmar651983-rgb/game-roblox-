@@ -1,5 +1,5 @@
 /**
- * POCKET HEIST — Stage 1 Procedural Sprite & Prop Library
+ * POCKET HEIST — Procedural Sprite & Prop Library
  * Cleanly separated from simulation logic with a sprite registry hook so future
  * PNG/sprite-sheet assets can replace procedural drawings by key.
  */

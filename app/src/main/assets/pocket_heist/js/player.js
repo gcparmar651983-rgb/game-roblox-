@@ -1,5 +1,5 @@
 /**
- * POCKET HEIST — Stage 1 Player State & Movement Logic
+ * POCKET HEIST — Player State & Movement Logic
  * Pure simulation logic: 8-directional normalized movement, smooth accel/decel,
  * collision sliding, dust puff emission hooks, and proximity interactable lookup.
  */

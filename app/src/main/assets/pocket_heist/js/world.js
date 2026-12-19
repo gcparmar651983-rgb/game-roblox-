@@ -1,5 +1,5 @@
 /**
- * POCKET HEIST — Stage 1 Pure World Data & Geometry
+ * POCKET HEIST — Pure World Data & Geometry
  * Contains island shape, water/waterfall zones, paths, buildings, props,
  * interactive objects, and collision geometry. No rendering logic here.
  */
@@ -135,7 +135,7 @@
         shortKey: 'E',
         radius: 88,
         title: 'Timberveil Cottage',
-        subtitle: 'Player Base • Stage 1',
+        subtitle: 'Player Base • Stage 2',
         badge: 'HOME BASE',
         icon: 'house',
         description:
@@ -165,7 +165,7 @@
         badge: '3 EGGS RESTING',
         icon: 'incubator',
         description:
-          'A rune-carved timber gazebo radiating gentle azure warmth. Three curious eggs rest safely in the golden straw nest. Hatching and creature collection mechanics are not unlocked in Stage 1.',
+          'A rune-carved timber gazebo radiating gentle azure warmth. Three curious eggs rest safely in the golden straw nest. Hatching and creature collection mechanics are not unlocked in Stage 2.',
         eggs: [
           {
             id: 'verdant',
@@ -217,7 +217,7 @@
         'Carved oak arrows point across your starting island:\n• West — Timberveil Cottage\n• East — Egg Incubation Station\n• South-East — Whispering Pond & Falls\n• North — Azure Crystal Grove',
       details: [
         { label: 'Island', value: 'Sunmeadow Isle' },
-        { label: 'Prototype', value: 'Stage 1 World' },
+        { label: 'Prototype', value: 'Stage 2 World' },
       ],
     },
     {

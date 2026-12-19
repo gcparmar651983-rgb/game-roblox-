@@ -1,6 +1,6 @@
 {
   "name": "Pocket Heist",
-  "description": "Stage 1 playable fantasy island world prototype featuring smooth 8-directional movement, cozy base cottage, egg incubation sanctuary, waterfall, animated foliage, interactive proximity prompts, and mobile-first HUD.",
+  "description": "Stage 2 playable fantasy island prototype featuring Sunmeadow Isle exploration, smooth 8-directional movement, cozy base cottage, decorative egg incubation sanctuary, waterfall, animated foliage, interactive proximity prompts, mobile-first HUD, and 3 original wild creatures (Fernpip, Bramblefox, Tempestlynx).",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

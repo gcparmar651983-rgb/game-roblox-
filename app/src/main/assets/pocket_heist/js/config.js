@@ -1,5 +1,5 @@
 /**
- * POCKET HEIST — Stage 1 Configuration & Constants
+ * POCKET HEIST — Configuration & Constants
  * Centralizes world dimensions, camera tuning, visual palette, and player physics.
  */
 (function (global) {
@@ -76,7 +76,7 @@
       goldDark: '#B87A14',
     },
 
-    // Stage 1 placeholder HUD profile values (read-only prototype)
+    // Initial placeholder HUD profile values (read-only prototype)
     HUD_INITIAL: {
       playerName: 'Scout',
       level: 1,

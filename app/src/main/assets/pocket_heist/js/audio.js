@@ -1,5 +1,5 @@
 /**
- * POCKET HEIST — Stage 1 Optional Procedural Sound Effects
+ * POCKET HEIST — Optional Procedural Sound Effects
  * Zero external audio assets; gentle warm marimba/chime feedback via Web Audio API.
  */
 (function (global) {

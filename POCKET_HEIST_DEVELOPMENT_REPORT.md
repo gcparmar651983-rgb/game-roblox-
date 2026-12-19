@@ -1,7 +1,7 @@
 # POCKET HEIST — Stage 2 Development Report
 
-**Generated:** 2026-12-19  
-**Mode:** Documentation only (no existing project files modified, regenerated, refactored, or deleted)  
+**Generated:** 2026-12-19 (updated after Pre-Stage 3 Cleanup)  
+**Mode:** Active development — Pre-Stage 3 Cleanup completed (no Stage 3 gameplay features added yet)  
 **Authoritative Source:** `app/src/main/assets/pocket_heist/`  
 **Repository VCS Status:** No `.git/` directory exists in this workspace; Git commit history is unavailable. Historical attribution below distinguishes only what is directly verifiable from files on disk (`pocket-heist-stage1.html` vs. current Stage 2 source and `pocket-heist-stage2.html`).
 
@@ -23,13 +23,13 @@ Throughout this report, features are classified using four explicit labels:
 ### 1.1 Root Files & Build Outputs
 | Path | Size / Lines | Role |
 |---|---:|---|
-| `metadata.json` | 366 B / 7 L | AI Studio platform identity (`name: "Pocket Heist"`, keeps `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API`). **Note:** `description` still describes Stage 1 only. |
+| `metadata.json` | 458 B / 7 L | AI Studio platform identity (`name: "Pocket Heist"`, keeps `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API`). Updated `description` to Stage 2. |
 | `settings.gradle.kts` | 552 B / 28 L | Sets `rootProject.name = "Pocket Heist"`, includes `:app`. |
 | `build.gradle.kts` | 361 B / 9 L | Root Gradle plugin declarations (`android-application`, `kotlin-compose`, `ksp`, `secrets`, `google-services`). |
 | `gradle/libs.versions.toml` | 6,979 B / 105 L | Version catalog (`agp = 9.1.1`, `kotlin = 2.4.21`, `composeBom = 2026.06.01`, plus unused template libs). |
 | `.env.example` | — | Commented placeholder (`# GEMINI_API_KEY=MY_GEMINI_API_KEY`). No secrets active. |
-| `pocket-heist-stage1.html` | 137,811 B / 4,376 L | Standalone archived **Stage 1** single-file HTML snapshot (**outdated vs. Stage 2 source**). |
-| `pocket-heist-stage2.html` | 173,347 B / 5,426 L | Standalone **Stage 2** single-file HTML bundle (**byte-for-byte match** with current source). |
+| `pocket-heist-stage1.html` | 137,811 B / 4,376 L | Standalone archived **Stage 1** single-file HTML snapshot (intentionally kept as historical archive; outdated vs. Stage 2 source). |
+| `pocket-heist-stage2.html` | 173,259 B / 5,427 L | Standalone **Stage 2** single-file HTML bundle (regenerated after Pre-Stage 3 Cleanup; **byte-for-byte match** with current source). |
 | `.build-outputs/app-debug.apk` | 25,186,828 B | Compiled debug APK produced by `compile_applet` (2026-12-19 08:40). |
 | `debug.keystore` / `debug.keystore.base64` | — | Standard debug signing assets (untouched). |
 | `public/assets/aistudio/JhRdQ1xDrvGzjSkNlqzj7xMRnkWfvIMZ9MQEoPdZLPsFRaAZF9N2N6e0jc_-eU0W8eAizNtI0JI21tG_jlXPFeWZlvglBG-yz_nbJWgvBl5Oe5mUumwKWW11jRRGPVCBrO0dx6N8HgCPKkJFaqhc95ogcx7QZ6P33m-kqF8Th48_f56a4526.jpeg` | 262,040 B | Visual reference attachment. **Not referenced** by `index.html`, JS, CSS, or Android code. |
@@ -155,10 +155,8 @@ All Stage 2 code in `creatures.js` **is actively connected** to the game — it 
 - **Unused Android/Gradle dependencies (`app/build.gradle.kts`):** `firebase-ai`, `firebase-appcheck-recaptcha`, `firebase-appcheck-debug`, `androidx-room-*`, `retrofit`, `moshi`, `okhttp`, and `material-icons-*` are active dependencies in Gradle, yet `MainActivity.kt` uses none of them. No `google-services.json` is present.
 
 ### 4.2 Stale Stage 1 Copy / Minor Inconsistencies
-- `metadata.json:3` — description still reads `"Stage 1 playable fantasy island world prototype..."` (does not mention Stage 2 creatures).
-- `js/world.js:138, 168, 220` — landmark strings still reference Stage 1 (`"Player Base • Stage 1"`, `"not unlocked in Stage 1"`, `"Stage 1 World"`).
-- File header comments in `config.js`, `world.js`, `player.js`, `audio.js`, `sprites.js`, `renderer.js`, `input.js`, `ui.js`, `main.js`, `css/style.css`, and `index.html:118` still say `Stage 1`.
-- Note on `creatures.js` / `world.js` interaction: `player.update` applies `creatures.resolvePlayerSeparation` **before** `world.resolveCollisions` (no second pass), so extreme corner pinches between a creature and wall could briefly nudge toward the wall then get resolved by `world.resolveCollisions`, leaving minor overlap only if trapped directly against a collider. Not observed as a failure in headless tests, but worth verifying visually during gameplay QA.
+- **Resolved (Pre-Stage 3 Cleanup):** Stale `Stage 1` references have been removed/updated across `metadata.json`, `index.html`, `css/style.css`, and `js/{config,world,player,audio,sprites,renderer,input,ui,main}.js` (`0` remaining matches in source scan).
+- **Remaining QA note (`creatures.js` / `world.js` interaction):** `player.update` applies `creatures.resolvePlayerSeparation` **before** `world.resolveCollisions` (no second pass), so extreme corner pinches between a creature and wall could briefly nudge toward the wall then get resolved by `world.resolveCollisions`, leaving minor overlap only if trapped directly against a collider. Not observed as a failure in headless tests, but worth verifying visually during gameplay QA.
 
 ### 4.3 Intentionally Missing Gameplay Systems (Not Implemented)
 - **Persistence:** Only audio mute state (`localStorage` key `'ph_muted'`) is persisted. Player position, zoom preference, discovered creatures/landmarks, coins, XP, and level are non-persistent.
@@ -188,9 +186,9 @@ All Stage 2 code in `creatures.js` **is actively connected** to the game — it 
   10. `js/main.js` → bootstrap + `window.PocketHeistApp`
 - **Android Loading Mechanism:** `MainActivity.kt:40` loads `file:///android_asset/pocket_heist/index.html` directly from APK assets. It does **not** load either root standalone HTML file.
 - **Standalone Bundle Comparison (verified byte-for-byte):**
-  - `pocket-heist-stage1.html` (137,811 B): **OUTDATED** — does **not** match current Stage 2 source (`creatures.js` missing; `css/style.css`, `player.js`, `sprites.js`, `renderer.js`, `ui.js`, and `main.js` differ; `config.js`, `world.js`, `audio.js`, `input.js` still match). **Do not use it as a Stage 2 deliverable**; keep it only if an archived Stage 1 snapshot is desired.
-  - `pocket-heist-stage2.html` (173,347 B): **CURRENT** — exact byte-for-byte match with `css/style.css` and all 10 JS modules in `app/src/main/assets/pocket_heist/`. Regeneration is **not** required unless source files change further.
-- **Missing/Outdated Assets:** No broken runtime asset links exist. The only unreferenced image is the reference JPEG in `public/assets/aistudio/`, and `metadata.json` / `world.js` / comments retain outdated Stage 1 copy.
+  - `pocket-heist-stage1.html` (137,811 B): **ARCHIVED SNAPSHOT** — intentionally retained as the Stage 1 reference; does not match current Stage 2 source.
+  - `pocket-heist-stage2.html` (173,259 B, 5,427 lines): **CURRENT** — regenerated after Pre-Stage 3 Cleanup; exact byte-for-byte match with `css/style.css` and all 10 JS modules in `app/src/main/assets/pocket_heist/`, with all 10 inline `<script>` blocks passing `vm.Script` syntax checks.
+- **Missing/Outdated Assets:** No broken runtime asset links exist. The only unreferenced image is the reference JPEG in `public/assets/aistudio/`. Stale Stage 1 labels in source files and `metadata.json` are now cleared.
 
 ---
 
@@ -213,9 +211,13 @@ Because no `.git/` repository exists in this workspace, **exact commit history c
   - `app/src/main/assets/pocket_heist/js/main.js` (instantiates/updates `creatures`, passes to player & renderer, creature canvas tap tuning)
 - **Android shell / branding files (timestamps align with earlier setup; cannot verify diffs without Git):**
   - `MainActivity.kt`, `AndroidManifest.xml`, `app/build.gradle.kts`, `settings.gradle.kts`, `strings.xml`, `themes.xml`, adaptive icon drawables/mipmaps, `metadata.json`.
+- **Completed in Pre-Stage 3 Cleanup (verified via source scan, `vm.Script`, byte-for-byte bundle check, and `compile_applet`):**
+  - **Exact files modified (13):** `metadata.json`, `app/src/main/assets/pocket_heist/index.html`, `app/src/main/assets/pocket_heist/css/style.css`, `app/src/main/assets/pocket_heist/js/config.js`, `world.js`, `player.js`, `audio.js`, `sprites.js`, `renderer.js`, `input.js`, `ui.js`, `main.js`, and regenerated `pocket-heist-stage2.html`.
+  - **Decision:** Kept `pocket-heist-stage1.html` untouched as an archived Stage 1 snapshot.
+  - **Build check:** `compile_applet` succeeded (`STALE_STAGE1_HITS: 0`, `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API` preserved, `pocket-heist-stage2.html` = `173,259` B).
 - **Unfinished / pending manual review:**
-  - Visual & touch QA on Android streaming emulator / physical device / desktop Chrome.
-  - Documentation cleanup of stale Stage 1 labels (`metadata.json`, `world.js`, comments).
+  - Visual, audio, and touch QA on Android streaming emulator / physical device / desktop Chrome.
+  - Stage 3 gameplay implementation (starting with `js/save.js` below).
 
 ---
 
@@ -225,8 +227,8 @@ Because no `.git/` repository exists in this workspace, **exact commit history c
 
 Before expanding into combat, economy, or multiplayer, complete the core single-player loop that the existing world already sets up visually:
 
-1. **Pre-Stage 3 Cleanup (small):** Update stale Stage 1 text in `metadata.json`, `world.js`, and file headers; decide whether to archive or remove `pocket-heist-stage1.html`.
-2. **Client-side Save Layer (`js/save.js`):** Versioned `localStorage` persistence for coins, XP, level, discovered creatures, and active egg timers (keeps WebView offline-safe without introducing premature backend/Auth complexity).
+1. ~~**Pre-Stage 3 Cleanup (small):**~~ **DONE** — Updated stale Stage 1 text in `metadata.json`, `world.js`, `index.html`, `css/style.css`, and JS file headers; regenerated `pocket-heist-stage2.html`; retained `pocket-heist-stage1.html` as an archived snapshot.
+2. **Next Unfinished Task — Client-side Save Layer (`js/save.js`):** Versioned `localStorage` persistence for coins, XP, level, discovered creatures, and active egg timers (keeps WebView offline-safe without introducing premature backend/Auth complexity).
 3. **Egg Hatching Flow (using the 3 existing eggs):** Wire `egg_incubator` modal cards to start/display countdown timers (or instant debug skip during testing), trigger a hatch celebration animation, and unlock the corresponding species (**Mossleaf → Fernpip**, **Cinderfox → Bramblefox**, **Stormlynx → Tempestlynx**).
 4. **Creature Roster / Sanctuary Panel:** Add a HUD button opening a lightweight collection panel showing discovered vs. wild creatures, rarity badges, habitats, and hatched status — reusing the existing `creatureSvg()` portraits and rarity CSS.
 5. **Optional Sprite Pipeline Decision:** Either replace key procedural art via `PHSprites.registerSprite` or defer sprite sheets until Stage 4 once gameplay silhouettes are locked.

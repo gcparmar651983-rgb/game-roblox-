@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#1b5e6b" />
   <title>Pocket Heist — Stage 2 Creature System</title>
   <style>
-/* POCKET HEIST — Stage 1 Responsive Fantasy Game UI */
+/* POCKET HEIST — Responsive Fantasy Game UI */
 :root {
   --wood-dark: #3a2314;
   --wood-mid: #6e4522;
@@ -877,7 +877,7 @@ body {
       </div>
     </div>
 
-    <!-- STAGE 1 MENU & CONTROLS MODAL -->
+    <!-- MENU & CONTROLS MODAL -->
     <div id="menu-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menu-title">
       <div class="modal-card">
         <div class="modal-header">
@@ -921,7 +921,7 @@ body {
   <!-- Modular game scripts loaded in clean dependency order (works on file:// and http://) -->
   <script>
 /**
- * POCKET HEIST — Stage 1 Configuration & Constants
+ * POCKET HEIST — Configuration & Constants
  * Centralizes world dimensions, camera tuning, visual palette, and player physics.
  */
 (function (global) {
@@ -998,7 +998,7 @@ body {
       goldDark: '#B87A14',
     },
 
-    // Stage 1 placeholder HUD profile values (read-only prototype)
+    // Initial placeholder HUD profile values (read-only prototype)
     HUD_INITIAL: {
       playerName: 'Scout',
       level: 1,
@@ -1013,7 +1013,7 @@ body {
 </script>
   <script>
 /**
- * POCKET HEIST — Stage 1 Pure World Data & Geometry
+ * POCKET HEIST — Pure World Data & Geometry
  * Contains island shape, water/waterfall zones, paths, buildings, props,
  * interactive objects, and collision geometry. No rendering logic here.
  */
@@ -1149,7 +1149,7 @@ body {
         shortKey: 'E',
         radius: 88,
         title: 'Timberveil Cottage',
-        subtitle: 'Player Base • Stage 1',
+        subtitle: 'Player Base • Stage 2',
         badge: 'HOME BASE',
         icon: 'house',
         description:
@@ -1179,7 +1179,7 @@ body {
         badge: '3 EGGS RESTING',
         icon: 'incubator',
         description:
-          'A rune-carved timber gazebo radiating gentle azure warmth. Three curious eggs rest safely in the golden straw nest. Hatching and creature collection mechanics are not unlocked in Stage 1.',
+          'A rune-carved timber gazebo radiating gentle azure warmth. Three curious eggs rest safely in the golden straw nest. Hatching and creature collection mechanics are not unlocked in Stage 2.',
         eggs: [
           {
             id: 'verdant',
@@ -1231,7 +1231,7 @@ body {
         'Carved oak arrows point across your starting island:\n• West — Timberveil Cottage\n• East — Egg Incubation Station\n• South-East — Whispering Pond & Falls\n• North — Azure Crystal Grove',
       details: [
         { label: 'Island', value: 'Sunmeadow Isle' },
-        { label: 'Prototype', value: 'Stage 1 World' },
+        { label: 'Prototype', value: 'Stage 2 World' },
       ],
     },
     {
@@ -1851,7 +1851,7 @@ body {
 </script>
   <script>
 /**
- * POCKET HEIST — Stage 1 Player State & Movement Logic
+ * POCKET HEIST — Player State & Movement Logic
  * Pure simulation logic: 8-directional normalized movement, smooth accel/decel,
  * collision sliding, dust puff emission hooks, and proximity interactable lookup.
  */
@@ -1995,7 +1995,7 @@ body {
 </script>
   <script>
 /**
- * POCKET HEIST — Stage 1 Optional Procedural Sound Effects
+ * POCKET HEIST — Optional Procedural Sound Effects
  * Zero external audio assets; gentle warm marimba/chime feedback via Web Audio API.
  */
 (function (global) {
@@ -2079,7 +2079,7 @@ body {
 </script>
   <script>
 /**
- * POCKET HEIST — Stage 1 Procedural Sprite & Prop Library
+ * POCKET HEIST — Procedural Sprite & Prop Library
  * Cleanly separated from simulation logic with a sprite registry hook so future
  * PNG/sprite-sheet assets can replace procedural drawings by key.
  */
@@ -3885,7 +3885,7 @@ body {
 </script>
   <script>
 /**
- * POCKET HEIST — Stage 1 Canvas Renderer
+ * POCKET HEIST — Canvas Renderer
  * Pre-renders the lush static fantasy island onto an offscreen canvas for crisp
  * 60fps Android performance, then renders animated water, waterfall, Y-sorted
  * buildings/props/trees/player, particles, lighting halos, and proximity badges.
@@ -4790,7 +4790,7 @@ body {
 </script>
   <script>
 /**
- * POCKET HEIST — Stage 1 Unified Input Controller
+ * POCKET HEIST — Unified Input Controller
  * Handles desktop keyboard (WASD, Arrow keys, E/Space interact, Esc close)
  * and mobile virtual joystick with pointer capture + touch interact button.
  */
@@ -4979,7 +4979,7 @@ body {
 </script>
   <script>
 /**
- * POCKET HEIST — Stage 1 UI & HUD Manager
+ * POCKET HEIST — UI & HUD Manager
  * Keeps DOM/HUD updates, crisp SVG egg cards, inspection modals, and menu controls
  * cleanly isolated from game loop & physics logic.
  */
@@ -5265,7 +5265,7 @@ body {
 </script>
   <script>
 /**
- * POCKET HEIST — Stage 1 Main Game Bootstrap & Loop
+ * POCKET HEIST — Main Game Bootstrap & Loop
  * Coordinates world, player physics, input, renderer, audio, and UI modules.
  */
 (function (global) {

@@ -1,5 +1,5 @@
 /**
- * POCKET HEIST — Stage 1 Canvas Renderer
+ * POCKET HEIST — Canvas Renderer
  * Pre-renders the lush static fantasy island onto an offscreen canvas for crisp
  * 60fps Android performance, then renders animated water, waterfall, Y-sorted
  * buildings/props/trees/player, particles, lighting halos, and proximity badges.
