@@ -14,7 +14,46 @@
   const canvas = document.getElementById('game-canvas');
   const creatures = global.PHCreatures.createCreatures(world);
   const player = global.PHPlayer.createPlayer(config, world, creatures);
-  const renderer = global.PHRenderer.createRenderer(canvas, config, world, sprites, creatures);
+  const incubatorDef = world.INTERACTION_TARGETS.find((t) => t.id === 'egg_incubator');
+  const notifiedReady = new Set();
+
+  function getEggStates() {
+    const out = {};
+    if (!incubatorDef || !incubatorDef.eggs) return out;
+    const now = Date.now();
+    for (let i = 0; i < incubatorDef.eggs.length; i++) {
+      const egg = incubatorDef.eggs[i];
+      if (save.isCreatureHatched(egg.speciesId)) {
+        out[egg.id] = 'hatched';
+        continue;
+      }
+      const st = save.getEggState(egg.id);
+      if (!st) {
+        out[egg.id] = 'idle';
+      } else if (st.status === 'incubating' && now >= st.hatchAt) {
+        save.setEggState(egg.id, { status: 'ready', startedAt: st.startedAt, hatchAt: st.hatchAt });
+        out[egg.id] = 'ready';
+      } else {
+        out[egg.id] = st.status;
+      }
+    }
+    return out;
+  }
+
+  function hasReadyEgg() {
+    const st = getEggStates();
+    return st.verdant === 'ready' || st.ember === 'ready' || st.storm === 'ready';
+  }
+
+  function getCreatureById(id) {
+    const list = creatures.getAll();
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  const renderer = global.PHRenderer.createRenderer(canvas, config, world, sprites, creatures, getEggStates);
 
   let ui;
   let input;
@@ -49,6 +88,10 @@
     },
     onMenuOpen: () => {
       if (input) input.clearKeys();
+    },
+    getCreatureById,
+    onEggStateChange: () => {
+      syncNearbyUi();
     },
   }, save);
 
@@ -100,20 +143,54 @@
   let lastTime = performance.now();
   let elapsed = 0;
   let lastNearbyId = null;
+  let lastEggReady = false;
+  let eggCheckTimer = 0;
+
+  function syncNearbyUi() {
+    const target = player.nearestInteractable;
+    const readyNow = hasReadyEgg();
+    lastNearbyId = target ? target.id : null;
+    lastEggReady = readyNow;
+    const override = target && target.id === 'egg_incubator' && readyNow ? 'Hatch Egg!' : null;
+    ui.setNearbyTarget(target, override);
+  }
+
+  function checkReadyEggs(dt) {
+    eggCheckTimer += dt;
+    if (eggCheckTimer < 0.5) return;
+    eggCheckTimer = 0;
+    const st = getEggStates();
+    if (!incubatorDef || !incubatorDef.eggs) return;
+    for (let i = 0; i < incubatorDef.eggs.length; i++) {
+      const egg = incubatorDef.eggs[i];
+      if (st[egg.id] === 'ready' && !notifiedReady.has(egg.id)) {
+        notifiedReady.add(egg.id);
+        if (!ui.isModalOpen()) {
+          audio.playHatchReady();
+          ui.showToast(`${egg.name} is ready to hatch!`);
+        }
+      } else if (st[egg.id] !== 'ready') {
+        notifiedReady.delete(egg.id);
+      }
+    }
+    if (hasReadyEgg() !== lastEggReady) {
+      syncNearbyUi();
+    }
+  }
 
   function frame(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
     elapsed += dt;
 
+    checkReadyEggs(dt);
     const frozen = ui.isModalOpen();
     creatures.update(dt, player, frozen);
     player.update(dt, input.getVector(), frozen);
 
     const nearbyId = player.nearestInteractable ? player.nearestInteractable.id : null;
     if (nearbyId !== lastNearbyId) {
-      lastNearbyId = nearbyId;
-      ui.setNearbyTarget(player.nearestInteractable);
+      syncNearbyUi();
     }
 
     renderer.render(dt, elapsed, player, input.shouldShowTouchControls());

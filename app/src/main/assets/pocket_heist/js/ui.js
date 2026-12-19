@@ -70,13 +70,56 @@
 
     let activeModal = null; // 'inspect' | 'menu' | null
     let toastTimer = null;
+    let eggTickTimer = null;
+    let hatchRevealTimer = null;
+    let activeIncubatorTarget = null;
+    let lastRenderedEggKey = '';
 
-    // Seed HUD values from save layer (falls back to config defaults)
-    const initialProfile = save ? save.get().profile : config.HUD_INITIAL;
-    hudName.textContent = initialProfile.playerName;
-    hudLevel.textContent = `LV ${initialProfile.level}`;
-    hudXp.style.width = `${initialProfile.xpPercent}%`;
-    hudCoins.textContent = String(initialProfile.coins);
+    function stopEggTimers() {
+      if (eggTickTimer) {
+        clearInterval(eggTickTimer);
+        eggTickTimer = null;
+      }
+      if (hatchRevealTimer) {
+        clearTimeout(hatchRevealTimer);
+        hatchRevealTimer = null;
+      }
+    }
+
+    function syncHudProfile() {
+      const profile = save ? save.get().profile : config.HUD_INITIAL;
+      hudName.textContent = profile.playerName;
+      hudLevel.textContent = `LV ${profile.level}`;
+      hudXp.style.width = `${Math.max(0, Math.min(100, profile.xpPercent))}%`;
+      hudCoins.textContent = String(profile.coins);
+    }
+
+    function getEffectiveEggState(egg, nowMs) {
+      if (!save) return { status: 'idle', startedAt: 0, hatchAt: 0 };
+      if (save.isCreatureHatched && save.isCreatureHatched(egg.speciesId)) {
+        return { status: 'hatched', startedAt: 0, hatchAt: 0 };
+      }
+      const st = save.getEggState(egg.id);
+      if (!st) return { status: 'idle', startedAt: 0, hatchAt: 0 };
+      if (st.status === 'incubating' && nowMs >= st.hatchAt) {
+        const promoted = { status: 'ready', startedAt: st.startedAt, hatchAt: st.hatchAt };
+        save.setEggState(egg.id, promoted);
+        return promoted;
+      }
+      return st;
+    }
+
+    function formatRemaining(ms) {
+      const secs = Math.max(0, Math.ceil(ms / 1000));
+      if (secs >= 60) {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${m}m ${s < 10 ? '0' : ''}${s}s`;
+      }
+      return `${secs}s`;
+    }
+
+    syncHudProfile();
 
     function syncSoundIcons() {
       const muted = audio.isMuted();
@@ -101,11 +144,11 @@
       }, 2200);
     }
 
-    function setNearbyTarget(target) {
+    function setNearbyTarget(target, overrideLabel) {
       if (target) {
         interactBtn.classList.add('ready');
         interactBtn.removeAttribute('disabled');
-        interactLabel.textContent = target.promptLabel.toUpperCase();
+        interactLabel.textContent = (overrideLabel || target.promptLabel).toUpperCase();
       } else {
         interactBtn.classList.remove('ready');
         interactBtn.setAttribute('disabled', 'disabled');
@@ -113,8 +156,190 @@
       }
     }
 
+    function renderIncubatorView(target, silent) {
+      activeIncubatorTarget = target;
+      const now = Date.now();
+      const states = target.eggs.map((egg) => getEffectiveEggState(egg, now));
+      const hatchedCount = states.filter((s) => s.status === 'hatched').length;
+      const readyCount = states.filter((s) => s.status === 'ready').length;
+
+      modalBadge.className = readyCount > 0 ? 'modal-badge badge-ready' : 'modal-badge';
+      modalIcon.className = 'modal-icon-box';
+      modalBadge.textContent =
+        readyCount > 0 ? `${readyCount} EGG${readyCount > 1 ? 'S' : ''} READY!` : `${hatchedCount} / ${target.eggs.length} HATCHED`;
+      modalIcon.innerHTML = ICON_SVGS[target.icon] || ICON_SVGS.incubator;
+      modalTitle.textContent = target.title;
+      modalSubtitle.textContent = target.subtitle || '';
+
+      let html = `<p class="modal-desc">${target.description.replace(/\n/g, '<br>')}</p><div class="egg-grid">`;
+      target.eggs.forEach((egg, idx) => {
+        const st = states[idx];
+        const status = st.status;
+        if (status === 'hatched') {
+          const creature = callbacks.getCreatureById ? callbacks.getCreatureById(egg.speciesId) : null;
+          const speciesName = creature ? creature.name : egg.name;
+          html += `
+            <div class="egg-card egg-${egg.tint} is-hatched">
+              <div class="egg-card-art">${creatureSvg(egg.speciesId)}</div>
+              <span class="egg-status-pill status-hatched">HATCHED</span>
+              <div class="egg-name">${speciesName}</div>
+              <div class="egg-note">${egg.rarity}</div>
+              <button class="egg-action-btn btn-meet" type="button" data-egg-action="meet" data-egg-id="${egg.id}">Meet</button>
+            </div>`;
+        } else if (status === 'ready') {
+          html += `
+            <div class="egg-card egg-${egg.tint} is-ready">
+              <div class="egg-card-art egg-wobble-fast">${eggSvg(egg.tint)}</div>
+              <span class="egg-status-pill status-ready">READY!</span>
+              <div class="egg-name">${egg.name}</div>
+              <div class="egg-note">+${egg.rewardCoins}g • +${egg.rewardXp}% XP</div>
+              <button class="egg-action-btn btn-hatch" type="button" data-egg-action="hatch" data-egg-id="${egg.id}">Hatch!</button>
+            </div>`;
+        } else if (status === 'incubating') {
+          const totalMs = Math.max(1000, egg.hatchSeconds * 1000);
+          const remMs = Math.max(0, st.hatchAt - now);
+          const pct = Math.max(0, Math.min(100, ((totalMs - remMs) / totalMs) * 100));
+          html += `
+            <div class="egg-card egg-${egg.tint} is-incubating">
+              <div class="egg-card-art egg-wobble-slow">${eggSvg(egg.tint)}</div>
+              <span class="egg-status-pill status-incubating" data-egg-timer="${egg.id}">${formatRemaining(remMs)}</span>
+              <div class="egg-name">${egg.name}</div>
+              <div class="egg-progress"><div class="egg-progress-fill fill-${egg.tint}" data-egg-bar="${egg.id}" style="width:${pct.toFixed(1)}%"></div></div>
+              <button class="egg-action-btn btn-warm" type="button" data-egg-action="warm" data-egg-id="${egg.id}">Warm -10s</button>
+            </div>`;
+        } else {
+          html += `
+            <div class="egg-card egg-${egg.tint}">
+              <div class="egg-card-art">${eggSvg(egg.tint)}</div>
+              <span class="egg-status-pill status-idle">${egg.hatchSeconds}s</span>
+              <div class="egg-name">${egg.name}</div>
+              <div class="egg-note">${egg.rarity}</div>
+              <button class="egg-action-btn btn-incubate" type="button" data-egg-action="incubate" data-egg-id="${egg.id}">Incubate</button>
+            </div>`;
+        }
+      });
+      html += `</div>`;
+      html += `<div class="detail-list">
+        <div class="detail-row"><span>Sanctuary Progress</span><strong>${hatchedCount} of ${target.eggs.length} Eggs Hatched</strong></div>
+        <div class="detail-row"><span>Nest Tip</span><strong>Tap Warm to speed up incubation</strong></div>
+      </div>`;
+
+      modalBody.innerHTML = html;
+      lastRenderedEggKey = states.map((s) => s.status).join('|');
+      if (!silent) audio.playEggChime();
+
+      if (eggTickTimer) clearInterval(eggTickTimer);
+      const anyIncubating = states.some((s) => s.status === 'incubating');
+      if (anyIncubating) {
+        eggTickTimer = setInterval(() => {
+          if (activeModal !== 'inspect' || !activeIncubatorTarget) {
+            stopEggTimers();
+            return;
+          }
+          const tNow = Date.now();
+          let changed = false;
+          for (let i = 0; i < target.eggs.length; i++) {
+            const egg = target.eggs[i];
+            const st = getEffectiveEggState(egg, tNow);
+            if (st.status === 'incubating') {
+              const totalMs = Math.max(1000, egg.hatchSeconds * 1000);
+              const remMs = Math.max(0, st.hatchAt - tNow);
+              const pct = Math.max(0, Math.min(100, ((totalMs - remMs) / totalMs) * 100));
+              const timerEl = modalBody.querySelector(`[data-egg-timer="${egg.id}"]`);
+              const barEl = modalBody.querySelector(`[data-egg-bar="${egg.id}"]`);
+              if (timerEl) timerEl.textContent = formatRemaining(remMs);
+              if (barEl) barEl.style.width = `${pct.toFixed(1)}%`;
+            } else {
+              changed = true;
+            }
+          }
+          const nextKey = target.eggs.map((e) => getEffectiveEggState(e, tNow).status).join('|');
+          if (changed || nextKey !== lastRenderedEggKey) {
+            if (callbacks.onEggStateChange) callbacks.onEggStateChange();
+            renderIncubatorView(target, true);
+          }
+        }, 250);
+      }
+    }
+
+    function openHatchCelebration(egg, target) {
+      stopEggTimers();
+      const creature = callbacks.getCreatureById ? callbacks.getCreatureById(egg.speciesId) : null;
+      const speciesName = creature ? creature.name : egg.name;
+
+      // Persist immediately so closing mid-animation never loses or duplicates rewards
+      const newlyHatched = save ? save.recordHatchedCreature(egg.speciesId) : true;
+      if (save) {
+        save.setEggState(egg.id, { status: 'hatched', startedAt: 0, hatchAt: Date.now() });
+      }
+      const reward =
+        save && newlyHatched
+          ? save.awardHatchReward(egg.rewardCoins, egg.rewardXp)
+          : { coinsAdded: 0, xpAdded: 0, levelsGained: 0 };
+      syncHudProfile();
+      if (callbacks.onEggStateChange) callbacks.onEggStateChange();
+
+      modalBadge.className = `modal-badge rarity-${egg.rarityKey}`;
+      modalIcon.className = `modal-icon-box portrait-${egg.rarityKey}`;
+      modalIcon.innerHTML = ICON_SVGS.incubator;
+      modalBadge.textContent = 'HATCHING...';
+      modalTitle.textContent = egg.name;
+      modalSubtitle.textContent = 'Something is stirring inside!';
+
+      modalBody.innerHTML = `
+        <div class="hatch-stage">
+          <div class="hatch-glow glow-${egg.rarityKey}"></div>
+          <div class="hatch-egg-shake">${eggSvg(egg.tint)}</div>
+          <p class="hatch-caption">Cracking open...</p>
+        </div>`;
+      audio.playHatchStart();
+
+      hatchRevealTimer = setTimeout(() => {
+        hatchRevealTimer = null;
+        if (activeModal !== 'inspect') return;
+        audio.playHatchFanfare();
+        modalBadge.textContent = `${egg.rarity.toUpperCase()} • NEW HATCH!`;
+        modalIcon.innerHTML = creatureSvg(egg.speciesId);
+        modalTitle.textContent = speciesName;
+        modalSubtitle.textContent = creature ? creature.species : 'Sanctuary Creature';
+
+        const levelBanner =
+          reward.levelsGained > 0
+            ? `<div class="level-up-chip">LEVEL UP! LV ${save ? save.get().profile.level : ''}</div>`
+            : '';
+
+        modalBody.innerHTML = `
+          <div class="hatch-stage hatch-revealed">
+            <div class="hatch-confetti" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="hatch-glow glow-${egg.rarityKey}"></div>
+            <div class="hatch-reveal-art">${creatureSvg(egg.speciesId)}</div>
+            <span class="rarity-pill pill-${egg.rarityKey}">${egg.rarity.toUpperCase()}</span>
+            <p class="hatch-caption"><strong>${speciesName}</strong> joined your Sunmeadow journal!</p>
+            ${levelBanner}
+            <div class="reward-row">
+              <span class="reward-chip">+${reward.coinsAdded} Coins</span>
+              <span class="reward-chip reward-xp">+${reward.xpAdded}% XP</span>
+            </div>
+            <div class="hatch-actions">
+              <button class="menu-action-btn" type="button" data-egg-action="back-nest">Back to Nest</button>
+              <button class="menu-action-btn primary" type="button" data-egg-action="meet" data-egg-id="${egg.id}">Meet ${speciesName}</button>
+            </div>
+          </div>`;
+
+        showToast(
+          reward.levelsGained > 0
+            ? `${speciesName} hatched! Level Up!`
+            : `${speciesName} hatched! +${reward.coinsAdded} coins`
+        );
+      }, 620);
+    }
+
     function openInspectModal(target) {
       if (!target) return;
+      stopEggTimers();
+      activeIncubatorTarget = null;
       activeModal = 'inspect';
       menuBackdrop.classList.remove('open');
 
@@ -150,6 +375,12 @@
         return;
       }
 
+      if (target.eggs && target.eggs.length > 0) {
+        renderIncubatorView(target, false);
+        modalBackdrop.classList.add('open');
+        return;
+      }
+
       modalBadge.className = 'modal-badge';
       modalIcon.className = 'modal-icon-box';
       modalBadge.textContent = target.badge || 'DISCOVERY';
@@ -158,22 +389,7 @@
       modalSubtitle.textContent = target.subtitle || '';
 
       let html = `<p class="modal-desc">${target.description.replace(/\n/g, '<br>')}</p>`;
-
-      if (target.eggs && target.eggs.length > 0) {
-        html += `<div class="egg-grid">`;
-        target.eggs.forEach((egg) => {
-          html += `
-            <div class="egg-card egg-${egg.tint}">
-              ${eggSvg(egg.tint)}
-              <div class="egg-name">${egg.name}</div>
-              <div class="egg-note">${egg.note}</div>
-            </div>`;
-        });
-        html += `</div>`;
-        audio.playEggChime();
-      } else {
-        audio.playInteract();
-      }
+      audio.playInteract();
 
       if (target.details && target.details.length > 0) {
         html += `<div class="detail-list">`;
@@ -188,6 +404,8 @@
     }
 
     function openMenuModal() {
+      stopEggTimers();
+      activeIncubatorTarget = null;
       if (callbacks.onMenuOpen) callbacks.onMenuOpen();
       activeModal = 'menu';
       modalBackdrop.classList.remove('open');
@@ -196,6 +414,8 @@
     }
 
     function closeAllModals(silent) {
+      stopEggTimers();
+      activeIncubatorTarget = null;
       if (!activeModal) return false;
       activeModal = null;
       modalBackdrop.classList.remove('open');
@@ -266,10 +486,71 @@
       showToast('Returned to Central Plaza');
     });
 
+    // Wire delegated Stage 3 egg incubator & celebration buttons
+    modalBody.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-egg-action]') : null;
+      if (!btn || !activeIncubatorTarget) return;
+      const action = btn.getAttribute('data-egg-action');
+      const eggId = btn.getAttribute('data-egg-id');
+      const target = activeIncubatorTarget;
+
+      if (action === 'back-nest') {
+        audio.playClick();
+        renderIncubatorView(target, true);
+        return;
+      }
+      const egg = target.eggs.find((item) => item.id === eggId);
+      if (!egg) return;
+
+      if (action === 'incubate' && save) {
+        const now = Date.now();
+        save.setEggState(egg.id, {
+          status: 'incubating',
+          startedAt: now,
+          hatchAt: now + egg.hatchSeconds * 1000,
+        });
+        audio.playHatchStart();
+        showToast(`${egg.name} is incubating!`);
+        if (callbacks.onEggStateChange) callbacks.onEggStateChange();
+        renderIncubatorView(target, true);
+      } else if (action === 'warm' && save) {
+        const st = getEffectiveEggState(egg, Date.now());
+        if (st.status !== 'incubating') {
+          renderIncubatorView(target, true);
+          return;
+        }
+        const now = Date.now();
+        const nextHatchAt = st.hatchAt - 10000;
+        if (nextHatchAt <= now) {
+          save.setEggState(egg.id, { status: 'ready', startedAt: st.startedAt, hatchAt: now });
+          audio.playHatchReady();
+          showToast(`${egg.name} is ready to hatch!`);
+        } else {
+          save.setEggState(egg.id, { status: 'incubating', startedAt: st.startedAt, hatchAt: nextHatchAt });
+          audio.playClick();
+        }
+        if (callbacks.onEggStateChange) callbacks.onEggStateChange();
+        renderIncubatorView(target, true);
+      } else if (action === 'hatch') {
+        const st = getEffectiveEggState(egg, Date.now());
+        if (st.status !== 'ready') {
+          renderIncubatorView(target, true);
+          return;
+        }
+        openHatchCelebration(egg, target);
+      } else if (action === 'meet') {
+        const creature = callbacks.getCreatureById ? callbacks.getCreatureById(egg.speciesId) : null;
+        if (creature) {
+          openInspectModal(creature);
+        }
+      }
+    });
+
     syncSoundIcons();
 
     return {
       syncTouchVisibility,
+      syncHudProfile,
       setNearbyTarget,
       openInspectModal,
       openMenuModal,

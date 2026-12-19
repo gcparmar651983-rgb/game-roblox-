@@ -181,6 +181,45 @@
       return typeof id === 'string' && state.discoveredCreatures.indexOf(id) !== -1;
     }
 
+    function recordHatchedCreature(id) {
+      if (typeof id !== 'string' || !id) return false;
+      if (state.hatchedCreatures.indexOf(id) !== -1) return false;
+      state.hatchedCreatures.push(id);
+      if (state.discoveredCreatures.indexOf(id) === -1) {
+        state.discoveredCreatures.push(id);
+      }
+      save();
+      return true;
+    }
+
+    function isCreatureHatched(id) {
+      return typeof id === 'string' && state.hatchedCreatures.indexOf(id) !== -1;
+    }
+
+    function awardHatchReward(coinsGain, xpGain) {
+      const cAdd = Math.max(0, Math.floor(clampNumber(coinsGain, 0, 0, 999999)));
+      const xAdd = Math.max(0, clampNumber(xpGain, 0, 0, 999));
+      let totalXp = state.profile.xpPercent + xAdd;
+      let levelsGained = 0;
+      while (totalXp >= 100 && state.profile.level + levelsGained < 999) {
+        totalXp -= 100;
+        levelsGained += 1;
+      }
+      if (state.profile.level + levelsGained >= 999) {
+        totalXp = Math.min(100, totalXp);
+      }
+      state.profile.coins = Math.min(999999999, state.profile.coins + cAdd);
+      state.profile.level += levelsGained;
+      state.profile.xpPercent = Math.round(totalXp * 10) / 10;
+      save();
+      return {
+        coinsAdded: cAdd,
+        xpAdded: xAdd,
+        levelsGained,
+        profile: { ...state.profile },
+      };
+    }
+
     function getEggState(eggId) {
       if (typeof eggId !== 'string' || !state.eggs[eggId]) return null;
       return { ...state.eggs[eggId] };
@@ -210,6 +249,9 @@
       setProfile,
       recordDiscoveredCreature,
       isCreatureDiscovered,
+      recordHatchedCreature,
+      isCreatureHatched,
+      awardHatchReward,
       getEggState,
       setEggState,
     };

@@ -36,29 +36,95 @@
   }
 
   // ---------- DECORATIVE FANTASY EGG ----------
-  function drawEgg(ctx, x, y, kind, time, phase, scale) {
+  function drawEgg(ctx, x, y, kind, time, phase, scale, eggStatus) {
     const s = scale || 1;
-    const wobble = Math.sin(time * 2.2 + phase) * 0.055;
-    const bob = Math.sin(time * 3.1 + phase * 1.3) * 1.6;
+    const status = eggStatus || 'idle';
+    const isIncubating = status === 'incubating';
+    const isReady = status === 'ready';
+    const isHatched = status === 'hatched';
+
+    if (isHatched) {
+      // Resting cracked eggshell halves inside the nest once hatched
+      ctx.save();
+      ctx.translate(x, y + 6);
+      ctx.scale(s * 0.92, s * 0.92);
+
+      const sparkAlpha = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(time * 3.2 + phase));
+      const crestColor =
+        kind === 'emerald'
+          ? `rgba(128, 255, 164, ${sparkAlpha})`
+          : kind === 'amber'
+          ? `rgba(255, 200, 112, ${sparkAlpha})`
+          : `rgba(148, 212, 255, ${sparkAlpha})`;
+      const hg = ctx.createRadialGradient(0, -6, 1, 0, -6, 16);
+      hg.addColorStop(0, crestColor);
+      hg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(0, -6, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      const shellFill = kind === 'emerald' ? '#9BE8AC' : kind === 'amber' ? '#FFD4A4' : '#CFDDFC';
+      ctx.fillStyle = shellFill;
+      ctx.strokeStyle = '#2B241D';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-13, -4);
+      ctx.lineTo(-7, 1);
+      ctx.lineTo(-1, -5);
+      ctx.lineTo(5, 1);
+      ctx.lineTo(13, -4);
+      ctx.bezierCurveTo(13, 6, 7, 10, 0, 10);
+      ctx.bezierCurveTo(-7, 10, -13, 6, -13, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner warm shadow
+      ctx.fillStyle = 'rgba(70, 50, 30, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, -2, 8.5, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    const wobble = isReady
+      ? Math.sin(time * 9.5 + phase) * 0.14
+      : isIncubating
+      ? Math.sin(time * 5.2 + phase) * 0.085
+      : Math.sin(time * 2.2 + phase) * 0.055;
+    const bob = isReady
+      ? -Math.abs(Math.sin(time * 5.5 + phase)) * 5.2
+      : Math.sin(time * (isIncubating ? 4.4 : 3.1) + phase * 1.3) * (isIncubating ? 2.6 : 1.6);
 
     ctx.save();
     ctx.translate(x, y + bob);
     ctx.rotate(wobble);
     ctx.scale(s, s);
 
-    // Subtle soft glow under egg
-    const glowColor =
-      kind === 'emerald'
-        ? 'rgba(104, 240, 148, 0.34)'
+    // Subtle soft glow under egg (stronger when incubating, bright golden halo when ready)
+    const pulse = 0.5 + 0.5 * Math.sin(time * (isReady ? 7.2 : 4.2) + phase);
+    const glowColor = isReady
+      ? `rgba(255, 224, 96, ${0.55 + pulse * 0.35})`
+      : isIncubating
+      ? kind === 'emerald'
+        ? `rgba(116, 255, 160, ${0.46 + pulse * 0.28})`
         : kind === 'amber'
-        ? 'rgba(255, 174, 92, 0.38)'
-        : 'rgba(128, 198, 255, 0.42)';
-    const gRad = ctx.createRadialGradient(0, -10, 2, 0, -10, 22);
+        ? `rgba(255, 186, 86, ${0.5 + pulse * 0.28})`
+        : `rgba(132, 212, 255, ${0.52 + pulse * 0.28})`
+      : kind === 'emerald'
+      ? 'rgba(104, 240, 148, 0.34)'
+      : kind === 'amber'
+      ? 'rgba(255, 174, 92, 0.38)'
+      : 'rgba(128, 198, 255, 0.42)';
+    const glowR = isReady ? 30 + pulse * 5 : isIncubating ? 26 : 22;
+    const gRad = ctx.createRadialGradient(0, -10, 2, 0, -10, glowR);
     gRad.addColorStop(0, glowColor);
     gRad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = gRad;
     ctx.beginPath();
-    ctx.arc(0, -10, 22, 0, Math.PI * 2);
+    ctx.arc(0, -10, glowR, 0, Math.PI * 2);
     ctx.fill();
 
     // Egg silhouette
@@ -140,9 +206,23 @@
     ctx.fill();
     ctx.restore();
 
+    // Bright golden crack hint when ready to hatch
+    if (isReady) {
+      ctx.strokeStyle = '#FFF9C8';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-7, -9);
+      ctx.lineTo(-2, -13);
+      ctx.lineTo(3, -8);
+      ctx.lineTo(8, -12);
+      ctx.stroke();
+    }
+
     // Crisp cartoon outline
-    ctx.strokeStyle = '#2B241D';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = isReady ? '#FFE87A' : '#2B241D';
+    ctx.lineWidth = isReady ? 2.8 : 2.2;
     ctx.stroke();
     ctx.restore();
   }
@@ -398,11 +478,14 @@
   }
 
   // ---------- EGG INCUBATOR STATION ----------
-  function drawIncubator(ctx, b, time, highlighted) {
+  function drawIncubator(ctx, b, time, highlighted, eggStates) {
     drawOrFallback(ctx, 'incubator', b.x, b.y, 270, 220, () => {
       const x = b.x;
       const y = b.y;
       const pulse = 0.5 + 0.5 * Math.sin(time * 2.6);
+      const states = eggStates || {};
+      const anyReady =
+        states.verdant === 'ready' || states.ember === 'ready' || states.storm === 'ready';
 
       ctx.save();
       // Contact shadow
@@ -437,9 +520,11 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Recessed glowing azure rune ring on deck
-      ctx.strokeStyle = `rgba(68, 214, 255, ${0.48 + pulse * 0.42})`;
-      ctx.lineWidth = 4;
+      // Recessed glowing rune ring on deck (shifts warm gold when an egg is ready!)
+      ctx.strokeStyle = anyReady
+        ? `rgba(255, 218, 86, ${0.65 + pulse * 0.35})`
+        : `rgba(68, 214, 255, ${0.48 + pulse * 0.42})`;
+      ctx.lineWidth = anyReady ? 5 : 4;
       ctx.beginPath();
       ctx.ellipse(x, y - 26, 86, 33, 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -482,10 +567,10 @@
         ctx.stroke();
       });
 
-      // THREE DECORATIVE FANTASY EGGS nestled cleanly in golden straw
-      drawEgg(ctx, x - 34, y - 34, 'emerald', time, 0.2, 1.0);
-      drawEgg(ctx, x, y - 40, 'amber', time, 2.1, 1.12);
-      drawEgg(ctx, x + 34, y - 34, 'storm', time, 4.0, 1.0);
+      // THREE FANTASY EGGS nestled cleanly in golden straw (state-aware!)
+      drawEgg(ctx, x - 34, y - 34, 'emerald', time, 0.2, 1.0, states.verdant);
+      drawEgg(ctx, x, y - 40, 'amber', time, 2.1, 1.12, states.ember);
+      drawEgg(ctx, x + 34, y - 34, 'storm', time, 4.0, 1.0, states.storm);
 
       // Front low curved wooden edge posts + glowing energy filaments
       ctx.strokeStyle = `rgba(110, 232, 255, ${0.28 + pulse * 0.3})`;

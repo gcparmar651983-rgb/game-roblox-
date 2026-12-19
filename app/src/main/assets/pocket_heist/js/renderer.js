@@ -28,7 +28,7 @@
     c.closePath();
   }
 
-  function createRenderer(canvas, config, world, sprites, creatures) {
+  function createRenderer(canvas, config, world, sprites, creatures, getEggStates) {
     const ctx = canvas.getContext('2d', { alpha: false });
     const palette = config.PALETTE;
 
@@ -710,8 +710,14 @@
       ctx.ellipse(target.x, target.y, 26 + ringPulse * 6, 12 + ringPulse * 3, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Floating pill prompt
-      const label = isTouchMode ? target.promptLabel : `[${target.shortKey}] ${target.promptLabel}`;
+      // Floating pill prompt (highlights ready-to-hatch incubator eggs)
+      const eggStates = typeof getEggStates === 'function' ? getEggStates() : null;
+      const eggReady =
+        target.id === 'egg_incubator' &&
+        eggStates &&
+        (eggStates.verdant === 'ready' || eggStates.ember === 'ready' || eggStates.storm === 'ready');
+      const promptText = eggReady ? 'Hatch Egg!' : target.promptLabel;
+      const label = isTouchMode ? promptText : `[${target.shortKey}] ${promptText}`;
       ctx.font = '700 13px system-ui, -apple-system, sans-serif';
       const tw = ctx.measureText(label).width;
       const pw = tw + 24;
@@ -723,15 +729,15 @@
       drawRoundRectPath(ctx, -pw / 2, -ph / 2 + 3, pw, ph, 15);
       ctx.fill();
       // Pill fill
-      ctx.fillStyle = 'rgba(28, 38, 30, 0.9)';
+      ctx.fillStyle = eggReady ? 'rgba(66, 44, 10, 0.94)' : 'rgba(28, 38, 30, 0.9)';
       drawRoundRectPath(ctx, -pw / 2, -ph / 2, pw, ph, 15);
       ctx.fill();
-      ctx.strokeStyle = '#F5C445';
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = eggReady ? '#FFE97A' : '#F5C445';
+      ctx.lineWidth = eggReady ? 2.8 : 2.2;
       ctx.stroke();
 
       // Little downward pointer triangle
-      ctx.fillStyle = '#F5C445';
+      ctx.fillStyle = eggReady ? '#FFE97A' : '#F5C445';
       ctx.beginPath();
       ctx.moveTo(-6, ph / 2);
       ctx.lineTo(6, ph / 2);
@@ -799,6 +805,7 @@
       frameState.time = time;
       frameState.nearestId = nearestId;
       frameState.player = player;
+      frameState.eggStates = typeof getEggStates === 'function' ? getEggStates() : null;
       playerDrawEntry.y = player.y + 4;
       for (let i = 0; i < creatureDrawEntries.length; i++) {
         creatureDrawEntries[i].entry.y = creatureDrawEntries[i].ref.y + 2;
@@ -842,7 +849,7 @@
     }
 
     // Build reusable Y-sorted draw entries once after terrain bake
-    const frameState = { time: 0, nearestId: null, player: null };
+    const frameState = { time: 0, nearestId: null, player: null, eggStates: null };
     const drawList = [];
     world.BUILDINGS.forEach((b) => {
       drawList.push({
@@ -850,7 +857,7 @@
         draw:
           b.type === 'house'
             ? (c, st) => sprites.drawHouse(c, b, st.time, st.nearestId === b.interact.id)
-            : (c, st) => sprites.drawIncubator(c, b, st.time, st.nearestId === b.interact.id),
+            : (c, st) => sprites.drawIncubator(c, b, st.time, st.nearestId === b.interact.id, st.eggStates),
       });
     });
     world.TREES.forEach((t) => {

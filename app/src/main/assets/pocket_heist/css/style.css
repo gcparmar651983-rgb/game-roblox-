@@ -758,3 +758,310 @@ body {
   color: var(--ink-soft);
 }
 
+/* ---------- STAGE 3 EGG HATCHING FLOW ---------- */
+.modal-badge.badge-ready {
+  background: linear-gradient(180deg, #ffe26a, #d98c16);
+  color: #2f1b05;
+}
+
+.egg-card {
+  justify-content: space-between;
+  padding: 10px 6px 8px;
+  gap: 5px;
+  transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.egg-card.is-incubating {
+  border-color: rgba(46, 163, 242, 0.72);
+  background: linear-gradient(180deg, rgba(235, 250, 255, 0.82), rgba(255, 255, 255, 0.65));
+}
+
+.egg-card.is-ready {
+  border-color: #e6a422;
+  background: linear-gradient(180deg, rgba(255, 246, 196, 0.92), rgba(255, 224, 132, 0.65));
+  box-shadow: 0 0 0 2px rgba(245, 196, 69, 0.45);
+}
+
+.egg-card.is-hatched {
+  border-color: rgba(76, 184, 110, 0.55);
+  background: linear-gradient(180deg, rgba(226, 250, 228, 0.75), rgba(255, 255, 255, 0.6));
+}
+
+.egg-card-art {
+  width: 48px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.egg-card-art .creature-portrait-svg {
+  width: 48px;
+  height: 48px;
+  filter: drop-shadow(0 3px 4px rgba(30, 20, 10, 0.2));
+}
+
+.egg-wobble-slow {
+  animation: eggWobbleSlow 1.6s ease-in-out infinite;
+}
+
+.egg-wobble-fast {
+  animation: eggWobbleFast 0.55s ease-in-out infinite;
+}
+
+@keyframes eggWobbleSlow {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@keyframes eggWobbleFast {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  25% { transform: translateY(-4px) rotate(6deg); }
+  50% { transform: translateY(0) rotate(8deg); }
+  75% { transform: translateY(-3px) rotate(-6deg); }
+}
+
+.egg-status-pill {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #6c5d49;
+}
+
+.egg-status-pill.status-incubating {
+  background: #1f7fc4;
+}
+
+.egg-status-pill.status-ready {
+  background: #d98212;
+}
+
+.egg-status-pill.status-hatched {
+  background: #2f8c49;
+}
+
+.egg-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(58, 35, 20, 0.16);
+  overflow: hidden;
+}
+
+.egg-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.22s linear;
+}
+
+.egg-progress-fill.fill-emerald {
+  background: linear-gradient(90deg, #3bbf6d, #9be870);
+}
+
+.egg-progress-fill.fill-amber {
+  background: linear-gradient(90deg, #e86b2a, #ffd662);
+}
+
+.egg-progress-fill.fill-violet {
+  background: linear-gradient(90deg, #5d56d6, #7fe8ff);
+}
+
+.egg-action-btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 11px;
+  border: 2px solid var(--wood-dark);
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  padding: 4px 4px;
+  margin-top: 2px;
+  transition: transform 0.1s ease;
+}
+
+.egg-action-btn:active {
+  transform: scale(0.94);
+}
+
+.egg-action-btn.btn-incubate {
+  background: linear-gradient(180deg, #6cc9e8, #2889b5);
+  color: #ffffff;
+}
+
+.egg-action-btn.btn-warm {
+  background: linear-gradient(180deg, #ffda8e, #ec9a34);
+  color: #362006;
+}
+
+.egg-action-btn.btn-hatch {
+  background: linear-gradient(180deg, #ffe878, #e69d18);
+  color: #321d04;
+  animation: pulseReady 1.2s ease-in-out infinite;
+}
+
+.egg-action-btn.btn-meet {
+  background: linear-gradient(180deg, #74d98e, #3b9c57);
+  color: #ffffff;
+}
+
+/* Hatch Celebration Stage */
+.hatch-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 18px 10px 8px;
+  gap: 8px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 2px solid rgba(58, 35, 20, 0.18);
+}
+
+.hatch-glow {
+  position: absolute;
+  top: 10px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  filter: blur(8px);
+  pointer-events: none;
+  opacity: 0.72;
+  animation: glowPulse 1.1s ease-in-out infinite;
+}
+
+.hatch-glow.glow-common {
+  background: radial-gradient(circle, rgba(162, 244, 128, 0.9), rgba(162, 244, 128, 0));
+}
+
+.hatch-glow.glow-rare {
+  background: radial-gradient(circle, rgba(255, 204, 102, 0.92), rgba(255, 160, 80, 0));
+}
+
+.hatch-glow.glow-epic {
+  background: radial-gradient(circle, rgba(142, 224, 255, 0.92), rgba(124, 120, 232, 0));
+}
+
+@keyframes glowPulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.6; }
+  50% { transform: scale(1.12); opacity: 0.9; }
+}
+
+.hatch-egg-shake .egg-art {
+  position: relative;
+  z-index: 1;
+  width: 82px;
+  height: 94px;
+  animation: eggCrackShake 0.22s ease-in-out infinite;
+}
+
+@keyframes eggCrackShake {
+  0%, 100% { transform: rotate(-10deg) scale(1.02); }
+  50% { transform: rotate(10deg) scale(1.08); }
+}
+
+.hatch-reveal-art .creature-portrait-svg {
+  position: relative;
+  z-index: 1;
+  width: 112px;
+  height: 112px;
+  filter: drop-shadow(0 8px 14px rgba(30, 20, 10, 0.26));
+  animation: revealPop 0.45s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+}
+
+@keyframes revealPop {
+  0% { transform: scale(0.25) rotate(-8deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+.hatch-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hatch-confetti span {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #f5c445;
+  animation: confettiBurst 0.85s ease-out forwards;
+}
+
+.hatch-confetti span:nth-child(2) { background: #6ee2ff; --tx: -74px; --ty: -56px; }
+.hatch-confetti span:nth-child(3) { background: #f07bae; --tx: 76px; --ty: -54px; }
+.hatch-confetti span:nth-child(4) { background: #6dc44a; --tx: -88px; --ty: 12px; }
+.hatch-confetti span:nth-child(5) { background: #ffb35c; --tx: 88px; --ty: 18px; }
+.hatch-confetti span:nth-child(6) { background: #a89eff; --tx: -42px; --ty: -76px; }
+.hatch-confetti span:nth-child(7) { background: #ffe46b; --tx: 44px; --ty: -74px; }
+.hatch-confetti span:nth-child(8) { background: #56e0a5; --tx: 0px; --ty: -86px; }
+.hatch-confetti span:nth-child(1) { --tx: -58px; --ty: -28px; }
+
+@keyframes confettiBurst {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) rotate(160deg) scale(1); opacity: 0; }
+}
+
+.hatch-caption {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink);
+  position: relative;
+  z-index: 1;
+}
+
+.level-up-chip {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #2f1b05;
+  background: linear-gradient(180deg, #fff096, #f0a828);
+  border: 2px solid var(--wood-dark);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.reward-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.reward-chip {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(245, 196, 69, 0.34);
+  border: 1.5px solid rgba(184, 122, 20, 0.55);
+  color: #4a2d06;
+}
+
+.reward-chip.reward-xp {
+  background: rgba(86, 224, 165, 0.28);
+  border-color: rgba(45, 148, 88, 0.5);
+  color: #164827;
+}
+
+.hatch-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.hatch-actions .menu-action-btn.primary {
+  grid-column: span 1;
+}
+
+

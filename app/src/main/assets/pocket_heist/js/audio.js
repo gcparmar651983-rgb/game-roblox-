@@ -77,5 +77,19 @@
       setTimeout(() => playTone(659.25, 659.25, 0.16, 0.06, 'sine'), 80);
       setTimeout(() => playTone(783.99, 1046.5, 0.24, 0.055, 'sine'), 160);
     },
+    playHatchStart() {
+      playTone(392.0, 523.25, 0.14, 0.065, 'triangle');
+      setTimeout(() => playTone(587.33, 659.25, 0.16, 0.055, 'sine'), 75);
+    },
+    playHatchReady() {
+      playTone(659.25, 783.99, 0.14, 0.06, 'sine');
+      setTimeout(() => playTone(987.77, 1046.5, 0.24, 0.065, 'triangle'), 95);
+    },
+    playHatchFanfare() {
+      playTone(523.25, 523.25, 0.14, 0.07, 'triangle');
+      setTimeout(() => playTone(659.25, 659.25, 0.14, 0.07, 'triangle'), 90);
+      setTimeout(() => playTone(783.99, 783.99, 0.16, 0.075, 'triangle'), 180);
+      setTimeout(() => playTone(1046.5, 1318.5, 0.36, 0.08, 'sine'), 270);
+    },
   };
 })(window);
