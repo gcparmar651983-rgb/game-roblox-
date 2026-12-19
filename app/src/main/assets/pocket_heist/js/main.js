@@ -53,7 +53,30 @@
     return null;
   }
 
-  const renderer = global.PHRenderer.createRenderer(canvas, config, world, sprites, creatures, getEggStates);
+  function getCreatureMeta() {
+    const out = {};
+    const companionId = save.getActiveCompanion();
+    const list = creatures.getAll();
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      out[c.id] = {
+        isOwned: save.isCreatureHatched(c.id),
+        isDiscovered: save.isCreatureDiscovered(c.id),
+        isCompanion: companionId === c.id,
+      };
+    }
+    return out;
+  }
+
+  const renderer = global.PHRenderer.createRenderer(
+    canvas,
+    config,
+    world,
+    sprites,
+    creatures,
+    getEggStates,
+    getCreatureMeta
+  );
 
   let ui;
   let input;
@@ -68,6 +91,7 @@
       input.clearKeys();
       if (player.nearestInteractable.isCreature) {
         save.recordDiscoveredCreature(player.nearestInteractable.id);
+        ui.syncSanctuaryBadge();
       }
       ui.openInspectModal(player.nearestInteractable);
     }
@@ -90,8 +114,18 @@
       if (input) input.clearKeys();
     },
     getCreatureById,
+    getAllCreatures: () => creatures.getAll(),
+    getIncubatorTarget: () => incubatorDef || null,
+    getEggStates,
+    onPetCreature: (id) => {
+      creatures.spawnLoveBurst(id);
+    },
+    onCompanionChange: () => {
+      syncNearbyUi();
+    },
     onEggStateChange: () => {
       syncNearbyUi();
+      if (ui && ui.syncSanctuaryBadge) ui.syncSanctuaryBadge();
     },
   }, save);
 
@@ -175,6 +209,7 @@
     }
     if (hasReadyEgg() !== lastEggReady) {
       syncNearbyUi();
+      if (ui && ui.syncSanctuaryBadge) ui.syncSanctuaryBadge();
     }
   }
 
@@ -185,7 +220,7 @@
 
     checkReadyEggs(dt);
     const frozen = ui.isModalOpen();
-    creatures.update(dt, player, frozen);
+    creatures.update(dt, player, frozen, save.getActiveCompanion());
     player.update(dt, input.getVector(), frozen);
 
     const nearbyId = player.nearestInteractable ? player.nearestInteractable.id : null;

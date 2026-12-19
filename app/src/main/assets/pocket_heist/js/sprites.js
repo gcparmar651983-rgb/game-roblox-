@@ -1862,7 +1862,23 @@
     ctx.restore();
   }
 
-  function drawCreature(ctx, c, time, highlighted) {
+  function drawCreature(ctx, c, time, highlighted, meta) {
+    const isOwned = !!(meta && meta.isOwned);
+    const isCompanion = !!(meta && meta.isCompanion);
+
+    if (isCompanion) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 3.8);
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 224, 102, ${0.38 + pulse * 0.34})`;
+      ctx.fillStyle = `rgba(255, 236, 148, ${0.12 + pulse * 0.08})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + 2, c.radius + 9 + pulse * 3, (c.radius + 9) * 0.44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     drawOrFallback(ctx, `creature_${c.id}`, c.x, c.y, 88, 88, () => {
       if (c.id === 'fernpip') {
         drawFernpip(ctx, c, time, highlighted);
@@ -1872,6 +1888,26 @@
         drawTempestlynx(ctx, c, time, highlighted);
       }
     });
+
+    if (isOwned || isCompanion) {
+      const bob = Math.sin(time * 3.6 + (c.animPhase || 0) * 0.3) * 2.2;
+      const crestX = c.x + (c.id === 'tempestlynx' ? 18 : 15);
+      const crestY = c.y - (c.id === 'tempestlynx' ? 54 : c.id === 'bramblefox' ? 44 : 38) + bob;
+      ctx.save();
+      ctx.translate(crestX, crestY);
+      ctx.fillStyle = isCompanion ? '#FFE26A' : '#8CF09E';
+      ctx.strokeStyle = isCompanion ? '#6E450A' : '#1E4D2B';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -5.5);
+      ctx.lineTo(4.5, 0);
+      ctx.lineTo(0, 5.5);
+      ctx.lineTo(-4.5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   global.PHSprites = {

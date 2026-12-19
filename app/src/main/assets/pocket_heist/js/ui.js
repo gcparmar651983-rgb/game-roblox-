@@ -15,7 +15,47 @@
     water: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 2-2"/><path d="M3 11c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2"/><path d="M12 3v4"/></svg>`,
     soundOn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9 9 0 0 1 0 13.6"/></svg>`,
     soundOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>`,
+    sanctuary: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M12 8.5c1.1-1.3 3-.8 3 .8 0 1.4-3 3.2-3 3.2s-3-1.8-3-3.2c0-1.6 1.9-2.1 3-.8Z" fill="currentColor" stroke="none"/></svg>`,
   };
+
+  const PET_COOLDOWN_MS = 10000;
+  const PET_REWARD_COINS = 10;
+  const PET_REWARD_XP = 8;
+
+  const SANCTUARY_MILESTONES = [
+    {
+      id: 'first_friend',
+      title: 'First Friend',
+      desc: 'Hatch your first sanctuary creature',
+      coins: 30,
+      xp: 15,
+      check: (stats) => ({ done: stats.hatched >= 1, cur: Math.min(1, stats.hatched), target: 1 }),
+    },
+    {
+      id: 'island_explorer',
+      title: 'Island Explorer',
+      desc: 'Discover all 3 wild creatures',
+      coins: 50,
+      xp: 25,
+      check: (stats) => ({ done: stats.discovered >= 3, cur: Math.min(3, stats.discovered), target: 3 }),
+    },
+    {
+      id: 'full_sanctuary',
+      title: 'Full Sanctuary',
+      desc: 'Hatch all 3 Sunmeadow creatures',
+      coins: 150,
+      xp: 50,
+      check: (stats) => ({ done: stats.hatched >= 3, cur: Math.min(3, stats.hatched), target: 3 }),
+    },
+  ];
+
+  function getBondInfo(petCount) {
+    const count = Math.max(0, petCount || 0);
+    if (count >= 10) return { tier: 'Soulbound', pct: 100, next: null };
+    if (count >= 6) return { tier: 'Devoted', pct: ((count - 6) / 4) * 100, next: 10 };
+    if (count >= 3) return { tier: 'Friendly', pct: ((count - 3) / 3) * 100, next: 6 };
+    return { tier: 'Newborn', pct: (count / 3) * 100, next: 3 };
+  }
 
   function creatureSvg(id) {
     if (id === 'fernpip') {
@@ -58,6 +98,8 @@
 
     const menuBackdrop = document.getElementById('menu-backdrop');
     const menuBtn = document.getElementById('menu-btn');
+    const sanctuaryBtn = document.getElementById('sanctuary-btn');
+    const sanctuaryBadge = document.getElementById('sanctuary-badge');
     const menuClose = document.getElementById('menu-close');
     const soundBtn = document.getElementById('sound-btn');
     const recenterBtn = document.getElementById('recenter-btn');
@@ -68,11 +110,14 @@
     const resetPosBtn = document.getElementById('reset-pos-btn');
     const toastEl = document.getElementById('toast');
 
-    let activeModal = null; // 'inspect' | 'menu' | null
+    let activeModal = null; // 'inspect' | 'menu' | 'sanctuary' | null
     let toastTimer = null;
     let eggTickTimer = null;
     let hatchRevealTimer = null;
     let activeIncubatorTarget = null;
+    let activeCreatureTarget = null;
+    let lastOpenedFromSanctuary = false;
+    let sanctuaryFilter = 'all';
     let lastRenderedEggKey = '';
 
     function stopEggTimers() {
@@ -119,7 +164,45 @@
       return `${secs}s`;
     }
 
+    function getSanctuaryStats() {
+      const list = callbacks.getAllCreatures ? callbacks.getAllCreatures() : [];
+      const total = list.length || 3;
+      let hatched = 0;
+      let discovered = 0;
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if (save && save.isCreatureHatched && save.isCreatureHatched(c.id)) hatched += 1;
+        if (save && save.isCreatureDiscovered && save.isCreatureDiscovered(c.id)) discovered += 1;
+      }
+      const stats = { hatched, discovered, total };
+      let claimable = 0;
+      for (let i = 0; i < SANCTUARY_MILESTONES.length; i++) {
+        const m = SANCTUARY_MILESTONES[i];
+        const claimed = save && save.hasClaimedMilestone && save.hasClaimedMilestone(m.id);
+        if (!claimed && m.check(stats).done) claimable += 1;
+      }
+      const eggStates = callbacks.getEggStates ? callbacks.getEggStates() : null;
+      const eggsReady = eggStates
+        ? Object.keys(eggStates).filter((k) => eggStates[k] === 'ready').length
+        : 0;
+      return { hatched, discovered, total, claimable, eggsReady };
+    }
+
+    function syncSanctuaryBadge() {
+      if (!sanctuaryBadge) return;
+      const stats = getSanctuaryStats();
+      const alerts = stats.claimable + stats.eggsReady;
+      if (alerts > 0) {
+        sanctuaryBadge.textContent = '!';
+        sanctuaryBadge.classList.add('has-alert');
+      } else {
+        sanctuaryBadge.textContent = `${stats.hatched}/${stats.total}`;
+        sanctuaryBadge.classList.remove('has-alert');
+      }
+    }
+
     syncHudProfile();
+    syncSanctuaryBadge();
 
     function syncSoundIcons() {
       const muted = audio.isMuted();
@@ -277,6 +360,7 @@
           ? save.awardHatchReward(egg.rewardCoins, egg.rewardXp)
           : { coinsAdded: 0, xpAdded: 0, levelsGained: 0 };
       syncHudProfile();
+      syncSanctuaryBadge();
       if (callbacks.onEggStateChange) callbacks.onEggStateChange();
 
       modalBadge.className = `modal-badge rarity-${egg.rarityKey}`;
@@ -336,42 +420,256 @@
       }, 620);
     }
 
+    function getEggStatusForSpecies(speciesId) {
+      const inc = callbacks.getIncubatorTarget ? callbacks.getIncubatorTarget() : null;
+      const states = callbacks.getEggStates ? callbacks.getEggStates() : null;
+      if (!inc || !inc.eggs || !states) return null;
+      const egg = inc.eggs.find((item) => item.speciesId === speciesId);
+      if (!egg) return null;
+      return { egg, status: states[egg.id] || 'idle' };
+    }
+
+    function renderCreatureDetail(target, fromSanctuary) {
+      stopEggTimers();
+      activeIncubatorTarget = null;
+      activeCreatureTarget = target;
+      lastOpenedFromSanctuary = !!fromSanctuary;
+      activeModal = 'inspect';
+      menuBackdrop.classList.remove('open');
+
+      const isOwned = !!(save && save.isCreatureHatched && save.isCreatureHatched(target.id));
+      const isDiscovered = isOwned || !!(save && save.isCreatureDiscovered && save.isCreatureDiscovered(target.id));
+      const isCompanion = !!(save && save.getActiveCompanion && save.getActiveCompanion() === target.id);
+      const petCount = save && save.getPetCount ? save.getPetCount(target.id) : 0;
+      const lastPetAt = save && save.getLastPetAt ? save.getLastPetAt(target.id) : 0;
+      const onCooldown = Date.now() - lastPetAt < PET_COOLDOWN_MS;
+      const bond = getBondInfo(petCount);
+
+      modalBadge.textContent = isCompanion
+        ? `${target.rarity.toUpperCase()} • COMPANION`
+        : isOwned
+          ? `${target.rarity.toUpperCase()} • OWNED`
+          : `${target.rarity.toUpperCase()} • WILD`;
+      modalBadge.className = `modal-badge rarity-${target.rarityKey}`;
+      modalIcon.innerHTML = creatureSvg(target.id);
+      modalIcon.className = `modal-icon-box portrait-${target.rarityKey}`;
+      modalTitle.textContent = target.name;
+      modalSubtitle.textContent = target.species;
+
+      const ownershipChip = isCompanion
+        ? `<span class="sanctuary-state-pill state-companion">FOLLOWING</span>`
+        : isOwned
+          ? `<span class="sanctuary-state-pill state-owned">HATCHED</span>`
+          : isDiscovered
+            ? `<span class="sanctuary-state-pill state-discovered">DISCOVERED</span>`
+            : `<span class="sanctuary-state-pill">WILD</span>`;
+
+      let html = `
+        <div class="creature-hero hero-${target.rarityKey}">
+          ${creatureSvg(target.id)}
+          <div class="creature-hero-meta">
+            <div class="creature-ownership-row">
+              <span class="rarity-pill pill-${target.rarityKey}">${target.rarity.toUpperCase()}</span>
+              ${ownershipChip}
+            </div>
+            <div class="creature-personality">${target.personality}</div>
+            <div class="creature-habitat">${target.habitat}</div>
+          </div>
+        </div>`;
+
+      if (isOwned) {
+        const nextLabel = bond.next ? `${petCount} / ${bond.next}` : `${petCount} Pets`;
+        html += `
+          <div class="bond-panel">
+            <div class="bond-header">
+              <span>Bond: <strong>${bond.tier}</strong></span>
+              <span>${nextLabel}</span>
+            </div>
+            <div class="bond-bar-track"><div class="bond-bar-fill" style="width:${bond.pct.toFixed(0)}%"></div></div>
+          </div>`;
+      }
+
+      html += `<p class="modal-desc">${target.description}</p>`;
+      if (target.details && target.details.length > 0) {
+        html += `<div class="detail-list">`;
+        target.details.forEach((d) => {
+          html += `<div class="detail-row"><span>${d.label}</span><strong>${d.value}</strong></div>`;
+        });
+        html += `</div>`;
+      }
+
+      if (isOwned) {
+        const petLabel = onCooldown ? `Pet ${target.name}` : `Pet (+${PET_REWARD_COINS}g)`;
+        const compLabel = isCompanion ? 'Rest at Habitat' : 'Follow Me';
+        html += `
+          <div class="creature-action-row">
+            <button class="menu-action-btn btn-pet" type="button" data-sanctuary-action="pet" data-creature-id="${target.id}">${petLabel}</button>
+            <button class="menu-action-btn ${isCompanion ? 'btn-companion-active' : 'primary'}" type="button" data-sanctuary-action="toggle-companion" data-creature-id="${target.id}">${compLabel}</button>
+          </div>`;
+      } else {
+        const eggInfo = getEggStatusForSpecies(target.id);
+        const eggBtnLabel =
+          eggInfo && eggInfo.status === 'ready'
+            ? 'Hatch Egg Now!'
+            : eggInfo && eggInfo.status === 'incubating'
+              ? 'Check Incubating Egg'
+              : 'Find Egg at Hatchery';
+        html += `
+          <div class="creature-back-row">
+            <button class="menu-action-btn primary" type="button" data-sanctuary-action="open-hatchery">${eggBtnLabel}</button>
+          </div>`;
+      }
+
+      html += `
+        <div class="creature-back-row">
+          <button class="menu-action-btn" type="button" data-sanctuary-action="open-sanctuary">Sanctuary Journal</button>
+        </div>`;
+
+      modalBody.innerHTML = html;
+      modalBackdrop.classList.add('open');
+    }
+
+    function openSanctuaryModal(silent) {
+      stopEggTimers();
+      activeIncubatorTarget = null;
+      activeCreatureTarget = null;
+      lastOpenedFromSanctuary = false;
+      activeModal = 'sanctuary';
+      menuBackdrop.classList.remove('open');
+
+      const list = callbacks.getAllCreatures ? callbacks.getAllCreatures() : [];
+      const stats = getSanctuaryStats();
+      const companionId = save && save.getActiveCompanion ? save.getActiveCompanion() : null;
+      const companionCreature = companionId ? list.find((c) => c.id === companionId) : null;
+      const pct = stats.total > 0 ? (stats.hatched / stats.total) * 100 : 0;
+
+      modalBadge.className = 'modal-badge badge-sanctuary';
+      modalIcon.className = 'modal-icon-box icon-sanctuary';
+      modalIcon.innerHTML = ICON_SVGS.sanctuary;
+      modalBadge.textContent = `${stats.hatched} / ${stats.total} OWNED`;
+      modalTitle.textContent = 'Sanctuary Journal';
+      modalSubtitle.textContent = 'Sunmeadow Isle Creature Collection';
+
+      let html = `
+        <div class="sanctuary-summary">
+          <div class="sanctuary-stats">
+            <span>${stats.hatched}/${stats.total} Hatched • ${stats.discovered}/${stats.total} Discovered</span>
+            <span class="sanctuary-companion-chip">${companionCreature ? companionCreature.name : 'No Companion'}</span>
+          </div>
+          <div class="sanctuary-progress-track">
+            <div class="sanctuary-progress-fill" style="width:${pct.toFixed(0)}%"></div>
+          </div>
+        </div>
+        <div class="sanctuary-tabs" role="tablist" aria-label="Filter creatures">
+          <button class="sanctuary-tab ${sanctuaryFilter === 'all' ? 'active' : ''}" type="button" data-sanctuary-action="filter" data-filter="all">All (${stats.total})</button>
+          <button class="sanctuary-tab ${sanctuaryFilter === 'hatched' ? 'active' : ''}" type="button" data-sanctuary-action="filter" data-filter="hatched">Hatched (${stats.hatched})</button>
+          <button class="sanctuary-tab ${sanctuaryFilter === 'wild' ? 'active' : ''}" type="button" data-sanctuary-action="filter" data-filter="wild">Wild (${stats.total - stats.hatched})</button>
+        </div>
+        <div class="sanctuary-grid">`;
+
+      const filtered = list.filter((c) => {
+        const owned = !!(save && save.isCreatureHatched && save.isCreatureHatched(c.id));
+        if (sanctuaryFilter === 'hatched') return owned;
+        if (sanctuaryFilter === 'wild') return !owned;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        html += `<div class="sanctuary-empty">${
+          sanctuaryFilter === 'hatched'
+            ? 'No creatures hatched yet — visit the Egg Hatchery to welcome your first friend!'
+            : 'Every Sunmeadow creature has hatched and joined your Sanctuary!'
+        }</div>`;
+      } else {
+        filtered.forEach((c) => {
+          const isOwned = !!(save && save.isCreatureHatched && save.isCreatureHatched(c.id));
+          const isDiscovered = isOwned || !!(save && save.isCreatureDiscovered && save.isCreatureDiscovered(c.id));
+          const isCompanion = companionId === c.id;
+          const bond = getBondInfo(save && save.getPetCount ? save.getPetCount(c.id) : 0);
+          const eggInfo = !isOwned ? getEggStatusForSpecies(c.id) : null;
+          const stateLabel = isCompanion
+            ? 'FOLLOWING'
+            : isOwned
+              ? 'OWNED'
+              : eggInfo && eggInfo.status === 'ready'
+                ? 'EGG READY'
+                : isDiscovered
+                  ? 'SEEN'
+                  : 'WILD';
+          const stateCls = isCompanion
+            ? 'state-companion'
+            : isOwned
+              ? 'state-owned'
+              : isDiscovered
+                ? 'state-discovered'
+                : '';
+          const cardCls = isCompanion
+            ? 'sanctuary-card is-companion'
+            : isOwned
+              ? 'sanctuary-card is-owned'
+              : !isDiscovered
+                ? 'sanctuary-card is-wild'
+                : 'sanctuary-card';
+
+          html += `
+            <button class="${cardCls}" type="button" data-sanctuary-action="inspect-creature" data-creature-id="${c.id}">
+              <div class="sanctuary-card-art">
+                ${creatureSvg(c.id)}
+                ${!isDiscovered ? '<span class="sanctuary-qmark">?</span>' : ''}
+              </div>
+              <span class="sanctuary-state-pill ${stateCls}">${stateLabel}</span>
+              <div class="sanctuary-card-name">${isDiscovered ? c.name : 'Unknown'}</div>
+              <div class="sanctuary-card-meta">${isDiscovered ? c.rarity : c.habitat}</div>
+              ${isOwned ? `<div class="bond-mini-track" aria-hidden="true"><div class="bond-mini-fill" style="width:${bond.pct.toFixed(0)}%"></div></div>` : ''}
+            </button>`;
+        });
+      }
+
+      html += `</div><div class="milestone-section"><div class="milestone-heading">Collection Milestones</div>`;
+      SANCTUARY_MILESTONES.forEach((m) => {
+        const claimed = !!(save && save.hasClaimedMilestone && save.hasClaimedMilestone(m.id));
+        const prog = m.check(stats);
+        const ready = !claimed && prog.done;
+        html += `
+          <div class="milestone-row ${ready ? 'is-ready' : claimed ? 'is-claimed' : ''}">
+            <div class="milestone-info">
+              <div class="milestone-title">${m.title}</div>
+              <div class="milestone-desc">${m.desc} • +${m.coins}g • +${m.xp}% XP</div>
+            </div>
+            ${
+              claimed
+                ? `<span class="milestone-status">CLAIMED</span>`
+                : `<button class="milestone-btn" type="button" data-sanctuary-action="claim-milestone" data-milestone-id="${m.id}" ${ready ? '' : 'disabled'}>${ready ? 'Claim!' : `${prog.cur}/${prog.target}`}</button>`
+            }
+          </div>`;
+      });
+
+      html += `</div>
+        <div class="sanctuary-footer">
+          <button class="menu-action-btn primary" type="button" data-sanctuary-action="open-hatchery">${
+            stats.eggsReady > 0 ? `Hatchery (${stats.eggsReady} Ready!)` : 'Open Egg Hatchery'
+          }</button>
+        </div>`;
+
+      modalBody.innerHTML = html;
+      modalBackdrop.classList.add('open');
+      syncSanctuaryBadge();
+      if (!silent) audio.playClick();
+    }
+
     function openInspectModal(target) {
       if (!target) return;
       stopEggTimers();
       activeIncubatorTarget = null;
+      activeCreatureTarget = null;
+      lastOpenedFromSanctuary = false;
       activeModal = 'inspect';
       menuBackdrop.classList.remove('open');
 
       if (target.isCreature) {
-        modalBadge.textContent = `${target.rarity.toUpperCase()} • CREATURE`;
-        modalBadge.className = `modal-badge rarity-${target.rarityKey}`;
-        modalIcon.innerHTML = creatureSvg(target.id);
-        modalIcon.className = `modal-icon-box portrait-${target.rarityKey}`;
-        modalTitle.textContent = target.name;
-        modalSubtitle.textContent = target.species;
-
-        let html = `
-          <div class="creature-hero hero-${target.rarityKey}">
-            ${creatureSvg(target.id)}
-            <div class="creature-hero-meta">
-              <span class="rarity-pill pill-${target.rarityKey}">${target.rarity.toUpperCase()}</span>
-              <div class="creature-personality">${target.personality}</div>
-              <div class="creature-habitat">${target.habitat}</div>
-            </div>
-          </div>
-          <p class="modal-desc">${target.description}</p>`;
-        if (target.details && target.details.length > 0) {
-          html += `<div class="detail-list">`;
-          target.details.forEach((d) => {
-            html += `<div class="detail-row"><span>${d.label}</span><strong>${d.value}</strong></div>`;
-          });
-          html += `</div>`;
-        }
-        modalBody.innerHTML = html;
+        renderCreatureDetail(target, false);
         if (target.rarityKey === 'epic' || target.rarityKey === 'rare') audio.playEggChime();
         else audio.playInteract();
-        modalBackdrop.classList.add('open');
         return;
       }
 
@@ -406,6 +704,8 @@
     function openMenuModal() {
       stopEggTimers();
       activeIncubatorTarget = null;
+      activeCreatureTarget = null;
+      lastOpenedFromSanctuary = false;
       if (callbacks.onMenuOpen) callbacks.onMenuOpen();
       activeModal = 'menu';
       modalBackdrop.classList.remove('open');
@@ -416,6 +716,8 @@
     function closeAllModals(silent) {
       stopEggTimers();
       activeIncubatorTarget = null;
+      activeCreatureTarget = null;
+      lastOpenedFromSanctuary = false;
       if (!activeModal) return false;
       activeModal = null;
       modalBackdrop.classList.remove('open');
@@ -437,6 +739,16 @@
     modalBackdrop.addEventListener('click', (e) => {
       if (e.target === modalBackdrop) closeAllModals(false);
     });
+
+    if (sanctuaryBtn) {
+      sanctuaryBtn.addEventListener('click', () => {
+        if (activeModal === 'sanctuary') closeAllModals(false);
+        else {
+          if (callbacks.onMenuOpen) callbacks.onMenuOpen();
+          openSanctuaryModal(false);
+        }
+      });
+    }
 
     menuBtn.addEventListener('click', () => {
       if (activeModal === 'menu') closeAllModals(false);
@@ -486,8 +798,107 @@
       showToast('Returned to Central Plaza');
     });
 
-    // Wire delegated Stage 3 egg incubator & celebration buttons
+    // Wire delegated Stage 3 egg incubator & Stage 4 Sanctuary buttons
     modalBody.addEventListener('click', (e) => {
+      const sBtn = e.target && e.target.closest ? e.target.closest('[data-sanctuary-action]') : null;
+      if (sBtn) {
+        const sAction = sBtn.getAttribute('data-sanctuary-action');
+        if (sAction === 'filter') {
+          sanctuaryFilter = sBtn.getAttribute('data-filter') || 'all';
+          openSanctuaryModal(false);
+          return;
+        }
+        if (sAction === 'open-sanctuary') {
+          openSanctuaryModal(false);
+          return;
+        }
+        if (sAction === 'open-hatchery') {
+          const inc = callbacks.getIncubatorTarget ? callbacks.getIncubatorTarget() : null;
+          if (inc) openInspectModal(inc);
+          return;
+        }
+        if (sAction === 'inspect-creature') {
+          const cId = sBtn.getAttribute('data-creature-id');
+          const creature = callbacks.getCreatureById ? callbacks.getCreatureById(cId) : null;
+          if (creature) {
+            renderCreatureDetail(creature, true);
+            if (creature.rarityKey === 'epic' || creature.rarityKey === 'rare') audio.playEggChime();
+            else audio.playInteract();
+          }
+          return;
+        }
+        if (sAction === 'pet' && save) {
+          const cId = sBtn.getAttribute('data-creature-id');
+          const creature = callbacks.getCreatureById ? callbacks.getCreatureById(cId) : null;
+          if (!creature || !save.isCreatureHatched(cId)) return;
+          const nowMs = Date.now();
+          const lastPet = save.getLastPetAt(cId);
+          const earnsReward = nowMs - lastPet >= PET_COOLDOWN_MS;
+          const prevTier = getBondInfo(save.getPetCount(cId)).tier;
+          const nextCount = save.recordPet(cId, nowMs);
+          const nextTier = getBondInfo(nextCount).tier;
+          if (earnsReward) {
+            const reward = save.awardHatchReward(PET_REWARD_COINS, PET_REWARD_XP);
+            syncHudProfile();
+            showToast(
+              reward.levelsGained > 0
+                ? `${creature.name} loved that! Level Up!`
+                : nextTier !== prevTier
+                  ? `${creature.name} is now ${nextTier}! +${PET_REWARD_COINS}g`
+                  : `${creature.name} perked up! +${PET_REWARD_COINS}g • +${PET_REWARD_XP}% XP`
+            );
+          } else {
+            showToast(
+              nextTier !== prevTier
+                ? `${creature.name} is now ${nextTier}!`
+                : `${creature.name} nuzzles happily!`
+            );
+          }
+          if (callbacks.onPetCreature) callbacks.onPetCreature(cId);
+          audio.playBondChime();
+          renderCreatureDetail(creature, lastOpenedFromSanctuary);
+          return;
+        }
+        if (sAction === 'toggle-companion' && save) {
+          const cId = sBtn.getAttribute('data-creature-id');
+          const creature = callbacks.getCreatureById ? callbacks.getCreatureById(cId) : null;
+          if (!creature || !save.isCreatureHatched(cId)) return;
+          const current = save.getActiveCompanion();
+          const nextId = current === cId ? null : cId;
+          save.setActiveCompanion(nextId);
+          audio.playCompanionToggle();
+          syncSanctuaryBadge();
+          if (callbacks.onCompanionChange) callbacks.onCompanionChange(nextId);
+          showToast(
+            nextId
+              ? `${creature.name} is now following you!`
+              : `${creature.name} returned to ${creature.habitat}.`
+          );
+          renderCreatureDetail(creature, lastOpenedFromSanctuary);
+          return;
+        }
+        if (sAction === 'claim-milestone' && save) {
+          const mId = sBtn.getAttribute('data-milestone-id');
+          const milestone = SANCTUARY_MILESTONES.find((m) => m.id === mId);
+          if (!milestone) return;
+          const stats = getSanctuaryStats();
+          if (save.hasClaimedMilestone(mId) || !milestone.check(stats).done) return;
+          if (save.claimMilestone(mId)) {
+            const reward = save.awardHatchReward(milestone.coins, milestone.xp);
+            syncHudProfile();
+            syncSanctuaryBadge();
+            audio.playHatchFanfare();
+            showToast(
+              reward.levelsGained > 0
+                ? `${milestone.title} claimed! Level Up!`
+                : `${milestone.title} claimed! +${milestone.coins}g • +${milestone.xp}% XP`
+            );
+            openSanctuaryModal(true);
+          }
+          return;
+        }
+      }
+
       const btn = e.target && e.target.closest ? e.target.closest('[data-egg-action]') : null;
       if (!btn || !activeIncubatorTarget) return;
       const action = btn.getAttribute('data-egg-action');
@@ -551,8 +962,10 @@
     return {
       syncTouchVisibility,
       syncHudProfile,
+      syncSanctuaryBadge,
       setNearbyTarget,
       openInspectModal,
+      openSanctuaryModal,
       openMenuModal,
       closeAllModals,
       isModalOpen,

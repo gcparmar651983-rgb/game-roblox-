@@ -7,7 +7,7 @@
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
   />
   <meta name="theme-color" content="#1b5e6b" />
-  <title>Pocket Heist — Stage 3 Egg Hatching</title>
+  <title>Pocket Heist — Stage 4 Sanctuary</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -50,10 +50,18 @@
 
       <div class="brand-chip" aria-hidden="true">
         <span class="brand-title">POCKET HEIST</span>
-        <span class="brand-sub">STAGE 3 • SUNMEADOW ISLE</span>
+        <span class="brand-sub">STAGE 4 • SUNMEADOW ISLE</span>
       </div>
 
       <nav class="hud-actions" aria-label="Game shortcuts">
+        <button id="sanctuary-btn" class="icon-btn icon-btn-sanctuary" type="button" aria-label="Open Sanctuary Journal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>
+            <path d="M12 8.5c1.1-1.3 3-.8 3 .8 0 1.4-3 3.2-3 3.2s-3-1.8-3-3.2c0-1.6 1.9-2.1 3-.8Z" fill="currentColor" stroke="none"/>
+          </svg>
+          <span id="sanctuary-badge" class="sanctuary-badge" aria-hidden="true">0/3</span>
+        </button>
         <button id="sound-btn" class="icon-btn" type="button" aria-label="Mute sound"></button>
         <button id="recenter-btn" class="icon-btn" type="button" aria-label="Center camera on player">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -127,7 +135,7 @@
               </svg>
             </div>
             <div>
-              <span class="modal-badge">STAGE 3 PROTOTYPE</span>
+              <span class="modal-badge">STAGE 4 PROTOTYPE</span>
               <h2 id="menu-title" class="modal-title">Pocket Heist Menu</h2>
               <p class="modal-subtitle">World exploration &amp; display options</p>
             </div>
@@ -150,7 +158,7 @@
         <div class="controls-note">
           <strong>Desktop:</strong> WASD or Arrow keys to move • E or Space to interact • Esc to close.<br />
           <strong>Mobile:</strong> Drag the left joystick to walk • Tap the glowing right button (or the floating label) to inspect nearby landmarks.<br />
-          <strong>Stage 3 Scope:</strong> World exploration, 3 wild creatures (Fernpip, Bramblefox, Tempestlynx), offline-safe save data, and interactive egg incubation with hatching animations &amp; rewards. Creature roster drawer, battles, raids, and multiplayer arrive in later stages.
+          <strong>Stage 4 Scope:</strong> World exploration, 3 sanctuary creatures (Fernpip, Bramblefox, Tempestlynx), interactive egg incubation &amp; hatching, Sanctuary Journal, bonding/petting, active walking companions, and collection milestones. Battles, shop economy, raids, and multiplayer arrive in later stages.
         </div>
       </div>
     </div>

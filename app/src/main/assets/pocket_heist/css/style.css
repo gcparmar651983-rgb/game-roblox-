@@ -1064,4 +1064,431 @@ body {
   grid-column: span 1;
 }
 
+/* ---------- STAGE 4 CREATURE COLLECTION & SANCTUARY ---------- */
+.icon-btn-sanctuary {
+  position: relative;
+  border-color: rgba(140, 240, 158, 0.72);
+  color: #e6fff0;
+}
+
+.sanctuary-badge {
+  position: absolute;
+  bottom: -5px;
+  right: -5px;
+  min-width: 24px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1.5px solid #2b1d08;
+  background: linear-gradient(180deg, #ffe26a, #d99118);
+  color: #2c1904;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 15px;
+  text-align: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+.sanctuary-badge.has-alert {
+  background: linear-gradient(180deg, #ff99b8, #d93c6a);
+  color: #ffffff;
+  animation: pulseReady 1.3s ease-in-out infinite;
+}
+
+@media (max-width: 420px) {
+  .hud-actions {
+    gap: 5px;
+  }
+  .profile-meta {
+    min-width: 78px;
+  }
+  .profile-pill {
+    padding: 5px 10px 5px 5px;
+    gap: 7px;
+  }
+}
+
+.modal-badge.badge-sanctuary {
+  background: linear-gradient(180deg, #52b86e, #24784a);
+  color: #f4fff7;
+}
+
+.modal-icon-box.icon-sanctuary {
+  background: radial-gradient(circle at 35% 30%, #c8ffd6, #2f8c56);
+  color: #163d25;
+}
+
+.sanctuary-summary {
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 2px solid rgba(58, 35, 20, 0.16);
+  background: rgba(255, 255, 255, 0.56);
+  margin-bottom: 10px;
+}
+
+.sanctuary-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.sanctuary-companion-chip {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(245, 196, 69, 0.34);
+  border: 1.5px solid rgba(184, 122, 20, 0.55);
+  color: #4a2d06;
+  white-space: nowrap;
+}
+
+.sanctuary-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(58, 35, 20, 0.14);
+  overflow: hidden;
+}
+
+.sanctuary-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4cb86e, #9bf078);
+  transition: width 0.25s ease;
+}
+
+.sanctuary-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.sanctuary-tab {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 2px solid rgba(58, 35, 20, 0.2);
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.sanctuary-tab:active {
+  transform: scale(0.95);
+}
+
+.sanctuary-tab.active {
+  background: linear-gradient(180deg, #ffe27c, #e5a528);
+  border-color: var(--wood-dark);
+  color: #2f1b05;
+}
+
+.sanctuary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sanctuary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px 6px 8px;
+  border-radius: 16px;
+  border: 2px solid rgba(58, 35, 20, 0.22);
+  background: rgba(255, 255, 255, 0.56);
+  cursor: pointer;
+  color: var(--ink);
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  min-height: 132px;
+}
+
+.sanctuary-card:active {
+  transform: scale(0.96);
+}
+
+.sanctuary-card.is-owned {
+  background: linear-gradient(180deg, rgba(232, 252, 232, 0.85), rgba(255, 255, 255, 0.72));
+  border-color: rgba(56, 152, 82, 0.6);
+}
+
+.sanctuary-card.is-companion {
+  background: linear-gradient(180deg, rgba(255, 246, 198, 0.94), rgba(255, 228, 146, 0.66));
+  border-color: #d99118;
+  box-shadow: 0 0 0 2px rgba(245, 196, 69, 0.4);
+}
+
+.sanctuary-card.is-wild .sanctuary-card-art .creature-portrait-svg {
+  filter: brightness(0.18) saturate(0.2) opacity(0.5);
+}
+
+.sanctuary-card-art {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sanctuary-card-art .creature-portrait-svg {
+  width: 52px;
+  height: 52px;
+}
+
+.sanctuary-qmark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 900;
+  color: #fff6dc;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.sanctuary-card-name {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.sanctuary-card-meta {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  line-height: 1.2;
+}
+
+.sanctuary-state-pill {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #6c5d49;
+  color: #ffffff;
+}
+
+.sanctuary-state-pill.state-discovered {
+  background: #2b7ea8;
+}
+
+.sanctuary-state-pill.state-owned {
+  background: #2f8c49;
+}
+
+.sanctuary-state-pill.state-companion {
+  background: #c97f10;
+}
+
+.bond-mini-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(58, 35, 20, 0.14);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.bond-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f07bae, #ffcf66);
+}
+
+.sanctuary-empty {
+  grid-column: 1 / -1;
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: rgba(255, 255, 255, 0.42);
+  border-radius: 14px;
+  border: 1.5px dashed rgba(58, 35, 20, 0.25);
+}
+
+.milestone-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.milestone-heading {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wood-dark);
+}
+
+.milestone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  border: 1.5px solid rgba(58, 35, 20, 0.18);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.milestone-row.is-ready {
+  border-color: #d99118;
+  background: rgba(255, 245, 198, 0.85);
+}
+
+.milestone-row.is-claimed {
+  opacity: 0.7;
+  background: rgba(224, 248, 226, 0.62);
+}
+
+.milestone-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.milestone-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.milestone-desc {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.milestone-btn {
+  min-height: 44px;
+  min-width: 72px;
+  padding: 4px 10px;
+  border-radius: 11px;
+  border: 2px solid var(--wood-dark);
+  background: linear-gradient(180deg, #ffe878, #e69d18);
+  color: #321d04;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.milestone-btn:disabled {
+  background: rgba(58, 35, 20, 0.12);
+  border-color: rgba(58, 35, 20, 0.22);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.milestone-status {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #26783d;
+  flex-shrink: 0;
+}
+
+.sanctuary-footer {
+  display: flex;
+  gap: 8px;
+}
+
+.sanctuary-footer .menu-action-btn {
+  flex: 1;
+}
+
+/* Creature Detail Stage 4 Ownership & Bond Controls */
+.creature-ownership-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bond-panel {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(58, 35, 20, 0.18);
+  background: rgba(255, 255, 255, 0.56);
+  margin-bottom: 10px;
+}
+
+.bond-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.bond-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(58, 35, 20, 0.14);
+  overflow: hidden;
+}
+
+.bond-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f07bae, #ffcf66);
+  transition: width 0.25s ease;
+}
+
+.creature-action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.creature-action-row .menu-action-btn.btn-pet {
+  background: linear-gradient(180deg, #ffbdd4, #e56b98);
+  color: #3d1223;
+}
+
+.creature-action-row .menu-action-btn.btn-companion-active {
+  background: linear-gradient(180deg, #fff096, #e69d18);
+  color: #321d04;
+}
+
+.creature-back-row {
+  margin-top: 8px;
+}
+
+.creature-back-row .menu-action-btn {
+  width: 100%;
+}
+
+@media (max-width: 380px) {
+  .sanctuary-grid {
+    gap: 6px;
+  }
+  .sanctuary-card {
+    padding: 8px 4px 7px;
+  }
+}
+
 

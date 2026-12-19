@@ -91,5 +91,13 @@
       setTimeout(() => playTone(783.99, 783.99, 0.16, 0.075, 'triangle'), 180);
       setTimeout(() => playTone(1046.5, 1318.5, 0.36, 0.08, 'sine'), 270);
     },
+    playBondChime() {
+      playTone(587.33, 739.99, 0.12, 0.06, 'sine');
+      setTimeout(() => playTone(880.0, 987.77, 0.18, 0.055, 'triangle'), 70);
+    },
+    playCompanionToggle() {
+      playTone(493.88, 659.25, 0.12, 0.06, 'triangle');
+      setTimeout(() => playTone(783.99, 880.0, 0.15, 0.055, 'sine'), 60);
+    },
   };
 })(window);

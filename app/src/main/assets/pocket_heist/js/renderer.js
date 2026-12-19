@@ -28,7 +28,7 @@
     c.closePath();
   }
 
-  function createRenderer(canvas, config, world, sprites, creatures, getEggStates) {
+  function createRenderer(canvas, config, world, sprites, creatures, getEggStates, getCreatureMeta) {
     const ctx = canvas.getContext('2d', { alpha: false });
     const palette = config.PALETTE;
 
@@ -806,6 +806,7 @@
       frameState.nearestId = nearestId;
       frameState.player = player;
       frameState.eggStates = typeof getEggStates === 'function' ? getEggStates() : null;
+      frameState.creatureMeta = typeof getCreatureMeta === 'function' ? getCreatureMeta() : null;
       playerDrawEntry.y = player.y + 4;
       for (let i = 0; i < creatureDrawEntries.length; i++) {
         creatureDrawEntries[i].entry.y = creatureDrawEntries[i].ref.y + 2;
@@ -849,7 +850,7 @@
     }
 
     // Build reusable Y-sorted draw entries once after terrain bake
-    const frameState = { time: 0, nearestId: null, player: null, eggStates: null };
+    const frameState = { time: 0, nearestId: null, player: null, eggStates: null, creatureMeta: null };
     const drawList = [];
     world.BUILDINGS.forEach((b) => {
       drawList.push({
@@ -883,7 +884,14 @@
       creatures.getAll().forEach((c) => {
         const entry = {
           y: c.y + 2,
-          draw: (ctx2, st) => sprites.drawCreature(ctx2, c, st.time, st.nearestId === c.id),
+          draw: (ctx2, st) =>
+            sprites.drawCreature(
+              ctx2,
+              c,
+              st.time,
+              st.nearestId === c.id,
+              st.creatureMeta ? st.creatureMeta[c.id] : null
+            ),
         };
         creatureDrawEntries.push({ ref: c, entry });
         drawList.push(entry);

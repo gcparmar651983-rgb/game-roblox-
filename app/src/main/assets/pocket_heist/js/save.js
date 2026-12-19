@@ -53,6 +53,34 @@
     return out;
   }
 
+  function sanitizePetMap(rawMap, maxVal) {
+    const out = {};
+    if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return out;
+    const keys = Object.keys(rawMap);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (!k) continue;
+      const n = Math.floor(clampNumber(rawMap[k], 0, 0, maxVal));
+      if (n > 0) out[k] = n;
+    }
+    return out;
+  }
+
+  function sanitizeSanctuary(rawSanctuary) {
+    const s = rawSanctuary && typeof rawSanctuary === 'object' && !Array.isArray(rawSanctuary)
+      ? rawSanctuary
+      : {};
+    return {
+      activeCompanionId:
+        typeof s.activeCompanionId === 'string' && s.activeCompanionId.length > 0
+          ? s.activeCompanionId
+          : null,
+      petCounts: sanitizePetMap(s.petCounts, 99999),
+      lastPetAt: sanitizePetMap(s.lastPetAt, Number.MAX_SAFE_INTEGER),
+      claimedMilestones: sanitizeStringList(s.claimedMilestones),
+    };
+  }
+
   function buildDefaults(config) {
     const hud = (config && config.HUD_INITIAL) || {};
     return {
@@ -66,6 +94,12 @@
       discoveredCreatures: [],
       hatchedCreatures: [],
       eggs: {},
+      sanctuary: {
+        activeCompanionId: null,
+        petCounts: {},
+        lastPetAt: {},
+        claimedMilestones: [],
+      },
       updatedAt: 0,
     };
   }
@@ -76,6 +110,12 @@
     if (raw.version !== SAVE_VERSION) return base;
 
     const p = raw.profile && typeof raw.profile === 'object' ? raw.profile : {};
+    const hatched = sanitizeStringList(raw.hatchedCreatures);
+    const sanctuary = sanitizeSanctuary(raw.sanctuary);
+    // Keep activeCompanionId consistent with ownership
+    if (sanctuary.activeCompanionId && hatched.indexOf(sanctuary.activeCompanionId) === -1) {
+      sanctuary.activeCompanionId = null;
+    }
     return {
       version: SAVE_VERSION,
       profile: {
@@ -88,8 +128,9 @@
         coins: Math.floor(clampNumber(p.coins, base.profile.coins, 0, 999999999)),
       },
       discoveredCreatures: sanitizeStringList(raw.discoveredCreatures),
-      hatchedCreatures: sanitizeStringList(raw.hatchedCreatures),
+      hatchedCreatures: hatched,
       eggs: sanitizeEggs(raw.eggs),
+      sanctuary,
       updatedAt: clampNumber(raw.updatedAt, 0, 0),
     };
   }
@@ -107,6 +148,12 @@
       discoveredCreatures: s.discoveredCreatures.slice(),
       hatchedCreatures: s.hatchedCreatures.slice(),
       eggs: eggsCopy,
+      sanctuary: {
+        activeCompanionId: s.sanctuary.activeCompanionId,
+        petCounts: { ...s.sanctuary.petCounts },
+        lastPetAt: { ...s.sanctuary.lastPetAt },
+        claimedMilestones: s.sanctuary.claimedMilestones.slice(),
+      },
       updatedAt: s.updatedAt,
     };
   }
@@ -237,6 +284,56 @@
       return save();
     }
 
+    function getActiveCompanion() {
+      const id = state.sanctuary.activeCompanionId;
+      if (id && state.hatchedCreatures.indexOf(id) === -1) return null;
+      return id;
+    }
+
+    function setActiveCompanion(id) {
+      if (id === null || id === '') {
+        state.sanctuary.activeCompanionId = null;
+        return save();
+      }
+      if (typeof id !== 'string' || state.hatchedCreatures.indexOf(id) === -1) {
+        return false;
+      }
+      state.sanctuary.activeCompanionId = id;
+      return save();
+    }
+
+    function getPetCount(id) {
+      if (typeof id !== 'string' || !id) return 0;
+      return state.sanctuary.petCounts[id] || 0;
+    }
+
+    function getLastPetAt(id) {
+      if (typeof id !== 'string' || !id) return 0;
+      return state.sanctuary.lastPetAt[id] || 0;
+    }
+
+    function recordPet(id, nowMs) {
+      if (typeof id !== 'string' || state.hatchedCreatures.indexOf(id) === -1) return 0;
+      const next = Math.min(99999, (state.sanctuary.petCounts[id] || 0) + 1);
+      state.sanctuary.petCounts[id] = next;
+      const ts = clampNumber(nowMs, Date.now(), 0, Number.MAX_SAFE_INTEGER);
+      state.sanctuary.lastPetAt[id] = Math.floor(ts);
+      save();
+      return next;
+    }
+
+    function hasClaimedMilestone(key) {
+      return typeof key === 'string' && state.sanctuary.claimedMilestones.indexOf(key) !== -1;
+    }
+
+    function claimMilestone(key) {
+      if (typeof key !== 'string' || !key) return false;
+      if (state.sanctuary.claimedMilestones.indexOf(key) !== -1) return false;
+      state.sanctuary.claimedMilestones.push(key);
+      save();
+      return true;
+    }
+
     load();
 
     return {
@@ -254,6 +351,13 @@
       awardHatchReward,
       getEggState,
       setEggState,
+      getActiveCompanion,
+      setActiveCompanion,
+      getPetCount,
+      getLastPetAt,
+      recordPet,
+      hasClaimedMilestone,
+      claimMilestone,
     };
   }
 

@@ -120,15 +120,23 @@
       c.targetY = safe.y;
     }
 
-    function update(dt, player, frozen) {
+    function update(dt, player, frozen, companionId) {
       for (let i = 0; i < list.length; i++) {
         const c = list[i];
         c.animPhase += dt * (c.moving ? 6.2 : 2.3);
+        const isCompanion = !!companionId && c.id === companionId;
+        c.isCompanion = isCompanion;
 
         // Ambient personality motes (pollen leaf, hearth ember, cyan spark)
         c.moteTimer += dt;
-        const moteInterval = c.id === 'tempestlynx' ? 0.62 : c.id === 'bramblefox' ? 0.72 : 1.05;
-        if (c.moteTimer >= moteInterval && c.moteQueue.length < 4) {
+        const moteInterval = isCompanion
+          ? 0.55
+          : c.id === 'tempestlynx'
+            ? 0.62
+            : c.id === 'bramblefox'
+              ? 0.72
+              : 1.05;
+        if (c.moteTimer >= moteInterval && c.moteQueue.length < 6) {
           c.moteTimer = 0;
           const ox = (Math.random() - 0.5) * 26;
           c.moteQueue.push({
@@ -136,12 +144,76 @@
             y: c.y - (c.id === 'tempestlynx' ? 32 : c.id === 'bramblefox' ? 24 : 18),
             vx: (Math.random() - 0.5) * 10,
             vy: -12 - Math.random() * 10,
-            r: c.id === 'fernpip' ? 3.2 : 2.8,
-            color: c.auraColor,
+            r: isCompanion ? 3.4 : c.id === 'fernpip' ? 3.2 : 2.8,
+            color: isCompanion && Math.random() < 0.35 ? 'rgba(255, 224, 112, 0.9)' : c.auraColor,
           });
         }
 
         if (frozen) {
+          c.moving = false;
+          continue;
+        }
+
+        // Active Sanctuary companion follows Scout around Sunmeadow Isle
+        if (isCompanion) {
+          const pdx = player.x - c.x;
+          const pdy = player.y - c.y;
+          const pDist = Math.hypot(pdx, pdy);
+
+          // If player jumped far away (e.g., Return to Central Plaza), regroup cleanly nearby
+          if (pDist > 260) {
+            const behindX = player.x - player.facingX * 48;
+            const behindY = player.y - player.facingY * 48;
+            const safeWarp = world.resolveCollisions(behindX, behindY, c.radius, player.x, player.y);
+            c.x = safeWarp.x;
+            c.y = safeWarp.y;
+            c.moving = false;
+            c.greeted = true;
+            continue;
+          }
+
+          if (pDist > 64) {
+            const targetX = player.x - player.facingX * 36;
+            const targetY = player.y - player.facingY * 36;
+            const dx = targetX - c.x;
+            const dy = targetY - c.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 6) {
+              const followSpeed = Math.max(c.speed * 2.2, pDist > 125 ? 215 : 165);
+              const step = Math.min(dist, followSpeed * dt);
+              const nx = c.x + (dx / dist) * step;
+              const ny = c.y + (dy / dist) * step;
+              const safe = world.resolveCollisions(nx, ny, c.radius, c.x, c.y);
+              if (Math.hypot(safe.x - c.x, safe.y - c.y) > 0.05) {
+                c.facingX = dx / dist;
+                c.facingY = dy / dist;
+                c.x = safe.x;
+                c.y = safe.y;
+                c.moving = true;
+                c.greeted = false;
+                continue;
+              }
+            }
+          }
+
+          c.moving = false;
+          c.greeted = pDist < 84;
+          if (pDist > 1) {
+            c.facingX += (pdx / pDist - c.facingX) * Math.min(1, dt * 8);
+            c.facingY += (pdy / pDist - c.facingY) * Math.min(1, dt * 8);
+          }
+          continue;
+        }
+
+        // If dismissed while away from habitat, gently bring back home
+        const homeDist = Math.hypot(c.homeX - c.x, c.homeY - c.y);
+        if (homeDist > c.wanderRadius + 85) {
+          c.x = c.homeX;
+          c.y = c.homeY;
+          c.targetX = c.homeX;
+          c.targetY = c.homeY;
+          c.state = 'idle';
+          c.stateTimer = 1.6;
           c.moving = false;
           continue;
         }
@@ -212,15 +284,37 @@
       }
     }
 
+    // Emit cheerful sparkles when the player bonds with / pets a hatched creature
+    function spawnLoveBurst(id) {
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if (c.id !== id) continue;
+        for (let k = 0; k < 5; k++) {
+          const ang = (Math.PI * 2 * k) / 5 - Math.PI / 2;
+          c.moteQueue.push({
+            x: c.x + Math.cos(ang) * 10,
+            y: c.y - 26 + Math.sin(ang) * 6,
+            vx: Math.cos(ang) * 24,
+            vy: -28 - Math.random() * 12,
+            r: 4.0,
+            color: k % 2 === 0 ? 'rgba(255, 130, 178, 0.95)' : 'rgba(255, 224, 112, 0.95)',
+          });
+        }
+        break;
+      }
+    }
+
     // Soft separation so player walks cleanly beside creatures instead of overlapping their center
     function resolvePlayerSeparation(x, y, playerRadius) {
       let nx = x;
       let ny = y;
       for (let i = 0; i < list.length; i++) {
         const c = list[i];
+        // Active companion steps gently aside so it never blocks Scout
+        const scale = c.isCompanion ? 0.45 : 0.85;
         const dx = nx - c.x;
         const dy = ny - c.y;
-        const minDist = playerRadius + c.radius * 0.85;
+        const minDist = playerRadius + c.radius * scale;
         const dSq = dx * dx + dy * dy;
         if (dSq < minDist * minDist) {
           if (dSq > 0.0001) {
@@ -240,6 +334,7 @@
         return list;
       },
       update,
+      spawnLoveBurst,
       resolvePlayerSeparation,
     };
   }
