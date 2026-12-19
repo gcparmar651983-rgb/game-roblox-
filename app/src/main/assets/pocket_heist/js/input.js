@@ -39,14 +39,24 @@
     // ---------- KEYBOARD ----------
     function handleKeyDown(e) {
       const k = e.key.toLowerCase();
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'w', 'a', 's', 'd'].includes(k)) {
+      const activeTag = document.activeElement ? document.activeElement.tagName : '';
+      const onUiControl =
+        activeTag === 'BUTTON' ||
+        activeTag === 'INPUT' ||
+        activeTag === 'TEXTAREA' ||
+        activeTag === 'SELECT';
+
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
+        e.preventDefault();
+      }
+      if (k === ' ' && !onUiControl) {
         e.preventDefault();
       }
       if (k === 'escape') {
         if (onCancel) onCancel();
         return;
       }
-      if ((k === 'e' || k === ' ' || k === 'enter') && !e.repeat) {
+      if ((k === 'e' || (!onUiControl && (k === ' ' || k === 'enter'))) && !e.repeat) {
         if (onInteract) onInteract();
         return;
       }

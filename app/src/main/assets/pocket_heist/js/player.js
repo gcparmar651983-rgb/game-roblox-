@@ -96,7 +96,9 @@
         const nextPos = world.resolveCollisions(
           this.x + this.vx * dt,
           this.y + this.vy * dt,
-          this.radius
+          this.radius,
+          this.x,
+          this.y
         );
         this.x = nextPos.x;
         this.y = nextPos.y;

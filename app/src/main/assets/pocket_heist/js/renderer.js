@@ -584,9 +584,10 @@
 
     // ---------- AMBIENT & GAMEPLAY PARTICLES ----------
     function updateAndDrawParticles(dt, time, player) {
-      // Drain player footstep dust queue
+      // Drain player footstep dust queue (capped for low-end Android performance)
       while (player.dustQueue.length > 0) {
         const d = player.dustQueue.shift();
+        if (dust.length >= 32) dust.shift();
         dust.push({ x: d.x, y: d.y, vx: d.vx, vy: d.vy, life: 0.42, maxLife: 0.42, r: 4.5 });
       }
       for (let i = dust.length - 1; i >= 0; i--) {
@@ -605,10 +606,11 @@
         ctx.fill();
       }
 
-      // Cottage chimney smoke wisps
+      // Cottage chimney smoke wisps (capped)
       smokeTimer += dt;
       if (smokeTimer >= 0.45) {
         smokeTimer = 0;
+        if (smoke.length >= 24) smoke.shift();
         smoke.push({
           x: 478,
           y: 250,
@@ -651,16 +653,17 @@
     }
 
     // ---------- FLOATING PROXIMITY INDICATOR ON WORLD ----------
+    function getPromptY(target) {
+      if (target.id === 'house_door') return target.y - 148;
+      if (target.id === 'egg_incubator') return target.y - 178;
+      return target.y - 68;
+    }
+
     function drawProximityPrompt(target, time, isTouchMode) {
       if (!target) return;
       const bounce = Math.sin(time * 4.5) * 4;
       const px = target.x;
-      const py =
-        target.id === 'house_door'
-          ? target.y - 148
-          : target.id === 'egg_incubator'
-          ? target.y - 178
-          : target.y - 68;
+      const py = getPromptY(target);
 
       // Ground pulsing ring beneath nearby object
       const ringPulse = 0.5 + 0.5 * Math.sin(time * 4.2);
@@ -755,53 +758,16 @@
       // 5. Swaying meadow flowers & grass tufts
       drawAnimatedFoliage(time);
 
-      // 6. Y-sorted entities (buildings, trees, fences, props, interactables, player)
+      // 6. Y-sorted entities (pooled array avoids per-frame closure allocations)
       const nearestId = player.nearestInteractable ? player.nearestInteractable.id : null;
-      const drawList = [];
-
-      world.BUILDINGS.forEach((b) => {
-        drawList.push({
-          y: b.y,
-          draw: () => {
-            if (b.type === 'house') {
-              sprites.drawHouse(ctx, b, time, nearestId === b.interact.id);
-            } else {
-              sprites.drawIncubator(ctx, b, time, nearestId === b.interact.id);
-            }
-          },
-        });
-      });
-
-      world.TREES.forEach((t) => {
-        drawList.push({ y: t.y, draw: () => sprites.drawTree(ctx, t, time) });
-      });
-
-      world.FENCES.forEach((f) => {
-        drawList.push({
-          y: Math.max(f.y1, f.y2) + 2,
-          draw: () => sprites.drawFenceSegment(ctx, f),
-        });
-      });
-
-      world.PROPS.forEach((p) => {
-        drawList.push({ y: p.y, draw: () => sprites.drawProp(ctx, p, time, false) });
-      });
-
-      world.INTERACTABLES.forEach((item) => {
-        drawList.push({
-          y: item.y,
-          draw: () => sprites.drawProp(ctx, item, time, nearestId === item.id),
-        });
-      });
-
-      drawList.push({
-        y: player.y + 4,
-        draw: () => sprites.drawPlayer(ctx, player, time),
-      });
+      frameState.time = time;
+      frameState.nearestId = nearestId;
+      frameState.player = player;
+      playerDrawEntry.y = player.y + 4;
 
       drawList.sort((a, b) => a.y - b.y);
       for (let i = 0; i < drawList.length; i++) {
-        drawList[i].draw();
+        drawList[i].draw(ctx, frameState);
       }
 
       // 7. Particles (dust, smoke, glowing pollen & crystal sparkles)
@@ -836,10 +802,47 @@
       ctx.restore();
     }
 
+    // Build reusable Y-sorted draw entries once after terrain bake
+    const frameState = { time: 0, nearestId: null, player: null };
+    const drawList = [];
+    world.BUILDINGS.forEach((b) => {
+      drawList.push({
+        y: b.y,
+        draw:
+          b.type === 'house'
+            ? (c, st) => sprites.drawHouse(c, b, st.time, st.nearestId === b.interact.id)
+            : (c, st) => sprites.drawIncubator(c, b, st.time, st.nearestId === b.interact.id),
+      });
+    });
+    world.TREES.forEach((t) => {
+      drawList.push({ y: t.y, draw: (c, st) => sprites.drawTree(c, t, st.time) });
+    });
+    world.FENCES.forEach((f) => {
+      drawList.push({
+        y: Math.max(f.y1, f.y2) + 2,
+        draw: (c) => sprites.drawFenceSegment(c, f),
+      });
+    });
+    world.PROPS.forEach((p) => {
+      drawList.push({ y: p.y, draw: (c, st) => sprites.drawProp(c, p, st.time, false) });
+    });
+    world.INTERACTABLES.forEach((item) => {
+      drawList.push({
+        y: item.y,
+        draw: (c, st) => sprites.drawProp(c, item, st.time, st.nearestId === item.id),
+      });
+    });
+    const playerDrawEntry = {
+      y: config.PLAYER.START_Y + 4,
+      draw: (c, st) => sprites.drawPlayer(c, st.player, st.time),
+    };
+    drawList.push(playerDrawEntry);
+
     return {
       resize,
       adjustZoom,
       recenter,
+      getPromptY,
       render,
       camera,
     };

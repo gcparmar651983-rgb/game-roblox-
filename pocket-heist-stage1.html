@@ -1350,9 +1350,16 @@ body {
   ];
 
   // Circle collision resolver against all world obstacles + pond + cliff edge
-  function resolveCollisions(x, y, radius) {
+  function resolveCollisions(x, y, radius, prevX, prevY) {
     let nx = x;
     let ny = y;
+    const wasOnDock =
+      prevX !== undefined &&
+      prevY !== undefined &&
+      prevX >= DOCK.x - 4 &&
+      prevX <= DOCK.x + DOCK.w + 4 &&
+      prevY >= DOCK.y - 4 &&
+      prevY <= DOCK.y + DOCK.h + 4;
 
     // 1. Obstacles
     for (let i = 0; i < COLLIDERS.length; i++) {
@@ -1363,10 +1370,14 @@ body {
         const minDist = radius + c.r;
         const dSq = dx * dx + dy * dy;
         if (dSq < minDist * minDist) {
-          const d = Math.sqrt(dSq) || 0.001;
-          const push = minDist - d;
-          nx += (dx / d) * push;
-          ny += (dy / d) * push;
+          if (dSq > 0.0001) {
+            const d = Math.sqrt(dSq);
+            const push = minDist - d;
+            nx += (dx / d) * push;
+            ny += (dy / d) * push;
+          } else {
+            nx += minDist;
+          }
         }
       } else if (c.type === 'rect') {
         const closestX = Math.max(c.x, Math.min(nx, c.x + c.w));
@@ -1405,14 +1416,32 @@ body {
         const minDist = radius + c.r;
         const dSq = dx * dx + dy * dy;
         if (dSq < minDist * minDist) {
-          const d = Math.sqrt(dSq) || 0.001;
-          nx += (dx / d) * (minDist - d);
-          ny += (dy / d) * (minDist - d);
+          if (dSq > 0.0001) {
+            const d = Math.sqrt(dSq);
+            nx += (dx / d) * (minDist - d);
+            ny += (dy / d) * (minDist - d);
+          } else {
+            // Exact overlap fallback: push along segment perpendicular normal
+            const segLen = Math.sqrt(lenSq) || 1;
+            nx += (-vy / segLen) * minDist;
+            ny += (vx / segLen) * minDist;
+          }
         }
       }
     }
 
-    // 2. Pond water barrier (allow walking onto the wooden lookout dock!)
+    // 2. Pond water barrier (allow smooth walking onto & along the wooden lookout dock)
+    if (wasOnDock) {
+      // Keep east end clamped at pier railing so walking off never teleports across the pond
+      if (nx > DOCK.x + DOCK.w - 4) {
+        nx = DOCK.x + DOCK.w - 4;
+      }
+      // Once out past the shore edge, clamp north/south rails while letting player exit west freely
+      if (nx > DOCK.x + 12) {
+        ny = Math.max(DOCK.y + 4, Math.min(ny, DOCK.y + DOCK.h - 4));
+      }
+    }
+
     const onDock =
       nx >= DOCK.x - 4 &&
       nx <= DOCK.x + DOCK.w + 4 &&
@@ -1562,7 +1591,9 @@ body {
         const nextPos = world.resolveCollisions(
           this.x + this.vx * dt,
           this.y + this.vy * dt,
-          this.radius
+          this.radius,
+          this.x,
+          this.y
         );
         this.x = nextPos.x;
         this.y = nextPos.y;
@@ -3479,9 +3510,10 @@ body {
 
     // ---------- AMBIENT & GAMEPLAY PARTICLES ----------
     function updateAndDrawParticles(dt, time, player) {
-      // Drain player footstep dust queue
+      // Drain player footstep dust queue (capped for low-end Android performance)
       while (player.dustQueue.length > 0) {
         const d = player.dustQueue.shift();
+        if (dust.length >= 32) dust.shift();
         dust.push({ x: d.x, y: d.y, vx: d.vx, vy: d.vy, life: 0.42, maxLife: 0.42, r: 4.5 });
       }
       for (let i = dust.length - 1; i >= 0; i--) {
@@ -3500,10 +3532,11 @@ body {
         ctx.fill();
       }
 
-      // Cottage chimney smoke wisps
+      // Cottage chimney smoke wisps (capped)
       smokeTimer += dt;
       if (smokeTimer >= 0.45) {
         smokeTimer = 0;
+        if (smoke.length >= 24) smoke.shift();
         smoke.push({
           x: 478,
           y: 250,
@@ -3546,16 +3579,17 @@ body {
     }
 
     // ---------- FLOATING PROXIMITY INDICATOR ON WORLD ----------
+    function getPromptY(target) {
+      if (target.id === 'house_door') return target.y - 148;
+      if (target.id === 'egg_incubator') return target.y - 178;
+      return target.y - 68;
+    }
+
     function drawProximityPrompt(target, time, isTouchMode) {
       if (!target) return;
       const bounce = Math.sin(time * 4.5) * 4;
       const px = target.x;
-      const py =
-        target.id === 'house_door'
-          ? target.y - 148
-          : target.id === 'egg_incubator'
-          ? target.y - 178
-          : target.y - 68;
+      const py = getPromptY(target);
 
       // Ground pulsing ring beneath nearby object
       const ringPulse = 0.5 + 0.5 * Math.sin(time * 4.2);
@@ -3650,53 +3684,16 @@ body {
       // 5. Swaying meadow flowers & grass tufts
       drawAnimatedFoliage(time);
 
-      // 6. Y-sorted entities (buildings, trees, fences, props, interactables, player)
+      // 6. Y-sorted entities (pooled array avoids per-frame closure allocations)
       const nearestId = player.nearestInteractable ? player.nearestInteractable.id : null;
-      const drawList = [];
-
-      world.BUILDINGS.forEach((b) => {
-        drawList.push({
-          y: b.y,
-          draw: () => {
-            if (b.type === 'house') {
-              sprites.drawHouse(ctx, b, time, nearestId === b.interact.id);
-            } else {
-              sprites.drawIncubator(ctx, b, time, nearestId === b.interact.id);
-            }
-          },
-        });
-      });
-
-      world.TREES.forEach((t) => {
-        drawList.push({ y: t.y, draw: () => sprites.drawTree(ctx, t, time) });
-      });
-
-      world.FENCES.forEach((f) => {
-        drawList.push({
-          y: Math.max(f.y1, f.y2) + 2,
-          draw: () => sprites.drawFenceSegment(ctx, f),
-        });
-      });
-
-      world.PROPS.forEach((p) => {
-        drawList.push({ y: p.y, draw: () => sprites.drawProp(ctx, p, time, false) });
-      });
-
-      world.INTERACTABLES.forEach((item) => {
-        drawList.push({
-          y: item.y,
-          draw: () => sprites.drawProp(ctx, item, time, nearestId === item.id),
-        });
-      });
-
-      drawList.push({
-        y: player.y + 4,
-        draw: () => sprites.drawPlayer(ctx, player, time),
-      });
+      frameState.time = time;
+      frameState.nearestId = nearestId;
+      frameState.player = player;
+      playerDrawEntry.y = player.y + 4;
 
       drawList.sort((a, b) => a.y - b.y);
       for (let i = 0; i < drawList.length; i++) {
-        drawList[i].draw();
+        drawList[i].draw(ctx, frameState);
       }
 
       // 7. Particles (dust, smoke, glowing pollen & crystal sparkles)
@@ -3731,10 +3728,47 @@ body {
       ctx.restore();
     }
 
+    // Build reusable Y-sorted draw entries once after terrain bake
+    const frameState = { time: 0, nearestId: null, player: null };
+    const drawList = [];
+    world.BUILDINGS.forEach((b) => {
+      drawList.push({
+        y: b.y,
+        draw:
+          b.type === 'house'
+            ? (c, st) => sprites.drawHouse(c, b, st.time, st.nearestId === b.interact.id)
+            : (c, st) => sprites.drawIncubator(c, b, st.time, st.nearestId === b.interact.id),
+      });
+    });
+    world.TREES.forEach((t) => {
+      drawList.push({ y: t.y, draw: (c, st) => sprites.drawTree(c, t, st.time) });
+    });
+    world.FENCES.forEach((f) => {
+      drawList.push({
+        y: Math.max(f.y1, f.y2) + 2,
+        draw: (c) => sprites.drawFenceSegment(c, f),
+      });
+    });
+    world.PROPS.forEach((p) => {
+      drawList.push({ y: p.y, draw: (c, st) => sprites.drawProp(c, p, st.time, false) });
+    });
+    world.INTERACTABLES.forEach((item) => {
+      drawList.push({
+        y: item.y,
+        draw: (c, st) => sprites.drawProp(c, item, st.time, st.nearestId === item.id),
+      });
+    });
+    const playerDrawEntry = {
+      y: config.PLAYER.START_Y + 4,
+      draw: (c, st) => sprites.drawPlayer(c, st.player, st.time),
+    };
+    drawList.push(playerDrawEntry);
+
     return {
       resize,
       adjustZoom,
       recenter,
+      getPromptY,
       render,
       camera,
     };
@@ -3786,14 +3820,24 @@ body {
     // ---------- KEYBOARD ----------
     function handleKeyDown(e) {
       const k = e.key.toLowerCase();
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'w', 'a', 's', 'd'].includes(k)) {
+      const activeTag = document.activeElement ? document.activeElement.tagName : '';
+      const onUiControl =
+        activeTag === 'BUTTON' ||
+        activeTag === 'INPUT' ||
+        activeTag === 'TEXTAREA' ||
+        activeTag === 'SELECT';
+
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
+        e.preventDefault();
+      }
+      if (k === ' ' && !onUiControl) {
         e.preventDefault();
       }
       if (k === 'escape') {
         if (onCancel) onCancel();
         return;
       }
-      if ((k === 'e' || k === ' ' || k === 'enter') && !e.repeat) {
+      if ((k === 'e' || (!onUiControl && (k === ' ' || k === 'enter'))) && !e.repeat) {
         if (onInteract) onInteract();
         return;
       }
@@ -4212,7 +4256,7 @@ body {
     onFirstMove: () => ui.hideMoveHint(),
   });
 
-  // Also allow tapping directly near the floating prompt in the canvas on mobile/desktop
+  // Allow tapping directly on either the nearby object or its floating prompt badge
   canvas.addEventListener('pointerdown', (e) => {
     if (ui.isModalOpen() || !player.nearestInteractable) return;
     const rect = canvas.getBoundingClientRect();
@@ -4222,7 +4266,10 @@ body {
     const wx = (sx - cam.viewW / 2) / cam.zoom + cam.x;
     const wy = (sy - cam.viewH / 2) / cam.zoom + cam.y;
     const target = player.nearestInteractable;
-    if (Math.hypot(wx - target.x, wy - (target.y - 48)) < 96) {
+    const promptY = renderer.getPromptY(target);
+    const nearBody = Math.hypot(wx - target.x, wy - (target.y - 48)) < 96;
+    const nearPrompt = Math.abs(wx - target.x) < 92 && Math.abs(wy - promptY) < 34;
+    if (nearBody || nearPrompt) {
       triggerInteract();
     }
   });
@@ -4237,6 +4284,9 @@ body {
   }
 
   window.addEventListener('resize', syncResponsiveLayout);
+  window.addEventListener('orientationchange', () => {
+    setTimeout(syncResponsiveLayout, 80);
+  });
   syncResponsiveLayout();
   renderer.recenter(player);
 
@@ -4263,14 +4313,29 @@ body {
     rafId = requestAnimationFrame(frame);
   }
 
+  function startLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function stopLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
   // Keep simulation smooth when switching tabs / backgrounding Android app
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       input.clearKeys();
-      cancelAnimationFrame(rafId);
+      stopLoop();
     } else {
-      lastTime = performance.now();
-      rafId = requestAnimationFrame(frame);
+      startLoop();
     }
   });
 
@@ -4284,7 +4349,7 @@ body {
     },
   };
 
-  rafId = requestAnimationFrame(frame);
+  startLoop();
 })(window);
 
 </script>

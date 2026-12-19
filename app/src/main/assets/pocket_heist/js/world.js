@@ -442,9 +442,16 @@
   ];
 
   // Circle collision resolver against all world obstacles + pond + cliff edge
-  function resolveCollisions(x, y, radius) {
+  function resolveCollisions(x, y, radius, prevX, prevY) {
     let nx = x;
     let ny = y;
+    const wasOnDock =
+      prevX !== undefined &&
+      prevY !== undefined &&
+      prevX >= DOCK.x - 4 &&
+      prevX <= DOCK.x + DOCK.w + 4 &&
+      prevY >= DOCK.y - 4 &&
+      prevY <= DOCK.y + DOCK.h + 4;
 
     // 1. Obstacles
     for (let i = 0; i < COLLIDERS.length; i++) {
@@ -455,10 +462,14 @@
         const minDist = radius + c.r;
         const dSq = dx * dx + dy * dy;
         if (dSq < minDist * minDist) {
-          const d = Math.sqrt(dSq) || 0.001;
-          const push = minDist - d;
-          nx += (dx / d) * push;
-          ny += (dy / d) * push;
+          if (dSq > 0.0001) {
+            const d = Math.sqrt(dSq);
+            const push = minDist - d;
+            nx += (dx / d) * push;
+            ny += (dy / d) * push;
+          } else {
+            nx += minDist;
+          }
         }
       } else if (c.type === 'rect') {
         const closestX = Math.max(c.x, Math.min(nx, c.x + c.w));
@@ -497,14 +508,32 @@
         const minDist = radius + c.r;
         const dSq = dx * dx + dy * dy;
         if (dSq < minDist * minDist) {
-          const d = Math.sqrt(dSq) || 0.001;
-          nx += (dx / d) * (minDist - d);
-          ny += (dy / d) * (minDist - d);
+          if (dSq > 0.0001) {
+            const d = Math.sqrt(dSq);
+            nx += (dx / d) * (minDist - d);
+            ny += (dy / d) * (minDist - d);
+          } else {
+            // Exact overlap fallback: push along segment perpendicular normal
+            const segLen = Math.sqrt(lenSq) || 1;
+            nx += (-vy / segLen) * minDist;
+            ny += (vx / segLen) * minDist;
+          }
         }
       }
     }
 
-    // 2. Pond water barrier (allow walking onto the wooden lookout dock!)
+    // 2. Pond water barrier (allow smooth walking onto & along the wooden lookout dock)
+    if (wasOnDock) {
+      // Keep east end clamped at pier railing so walking off never teleports across the pond
+      if (nx > DOCK.x + DOCK.w - 4) {
+        nx = DOCK.x + DOCK.w - 4;
+      }
+      // Once out past the shore edge, clamp north/south rails while letting player exit west freely
+      if (nx > DOCK.x + 12) {
+        ny = Math.max(DOCK.y + 4, Math.min(ny, DOCK.y + DOCK.h - 4));
+      }
+    }
+
     const onDock =
       nx >= DOCK.x - 4 &&
       nx <= DOCK.x + DOCK.w + 4 &&

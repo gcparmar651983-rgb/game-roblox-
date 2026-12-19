@@ -53,7 +53,7 @@
     onFirstMove: () => ui.hideMoveHint(),
   });
 
-  // Also allow tapping directly near the floating prompt in the canvas on mobile/desktop
+  // Allow tapping directly on either the nearby object or its floating prompt badge
   canvas.addEventListener('pointerdown', (e) => {
     if (ui.isModalOpen() || !player.nearestInteractable) return;
     const rect = canvas.getBoundingClientRect();
@@ -63,7 +63,10 @@
     const wx = (sx - cam.viewW / 2) / cam.zoom + cam.x;
     const wy = (sy - cam.viewH / 2) / cam.zoom + cam.y;
     const target = player.nearestInteractable;
-    if (Math.hypot(wx - target.x, wy - (target.y - 48)) < 96) {
+    const promptY = renderer.getPromptY(target);
+    const nearBody = Math.hypot(wx - target.x, wy - (target.y - 48)) < 96;
+    const nearPrompt = Math.abs(wx - target.x) < 92 && Math.abs(wy - promptY) < 34;
+    if (nearBody || nearPrompt) {
       triggerInteract();
     }
   });
@@ -78,6 +81,9 @@
   }
 
   window.addEventListener('resize', syncResponsiveLayout);
+  window.addEventListener('orientationchange', () => {
+    setTimeout(syncResponsiveLayout, 80);
+  });
   syncResponsiveLayout();
   renderer.recenter(player);
 
@@ -104,14 +110,29 @@
     rafId = requestAnimationFrame(frame);
   }
 
+  function startLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function stopLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
   // Keep simulation smooth when switching tabs / backgrounding Android app
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       input.clearKeys();
-      cancelAnimationFrame(rafId);
+      stopLoop();
     } else {
-      lastTime = performance.now();
-      rafId = requestAnimationFrame(frame);
+      startLoop();
     }
   });
 
@@ -125,5 +146,5 @@
     },
   };
 
-  rafId = requestAnimationFrame(frame);
+  startLoop();
 })(window);
