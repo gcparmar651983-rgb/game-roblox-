@@ -42,6 +42,9 @@
       ui.syncTouchVisibility(next);
       lastTouchShown = next;
     },
+    onMenuOpen: () => {
+      if (input) input.clearKeys();
+    },
   });
 
   input = global.PHInput.createInput({

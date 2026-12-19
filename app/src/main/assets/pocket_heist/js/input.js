@@ -132,8 +132,14 @@
     }
 
     function handleInteractTap(e) {
+      if (interactBtn.disabled) return;
       e.preventDefault();
       e.stopPropagation();
+      if (onInteract) onInteract();
+    }
+
+    function handleInteractKeyClick(e) {
+      if (interactBtn.disabled || e.detail !== 0) return;
       if (onInteract) onInteract();
     }
 
@@ -148,6 +154,7 @@
     joystickZone.addEventListener('lostpointercapture', handleJoyUp);
 
     interactBtn.addEventListener('pointerdown', handleInteractTap, { passive: false });
+    interactBtn.addEventListener('click', handleInteractKeyClick);
 
     return {
       getVector() {

@@ -142,6 +142,7 @@
     }
 
     function openMenuModal() {
+      if (callbacks.onMenuOpen) callbacks.onMenuOpen();
       activeModal = 'menu';
       modalBackdrop.classList.remove('open');
       menuBackdrop.classList.add('open');

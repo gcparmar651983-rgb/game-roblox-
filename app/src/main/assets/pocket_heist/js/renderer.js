@@ -284,6 +284,8 @@
     bakeTerrain();
 
     // ---------- RESIZE & DPR ----------
+    let userAdjustedZoom = false;
+
     function resize() {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, config.MAX_DPR);
@@ -293,19 +295,22 @@
       canvas.width = Math.round(camera.viewW * dpr);
       canvas.height = Math.round(camera.viewH * dpr);
 
-      // Gentle auto-zoom so mobile portrait always shows comfortable island context
-      const shortest = Math.min(camera.viewW, camera.viewH);
-      if (shortest < 520) {
-        camera.targetZoom = 0.86;
-      } else if (shortest < 740) {
-        camera.targetZoom = 0.96;
-      } else {
-        camera.targetZoom = 1.05;
+      if (!userAdjustedZoom) {
+        // Gentle auto-zoom so mobile portrait always shows comfortable island context
+        const shortest = Math.min(camera.viewW, camera.viewH);
+        if (shortest < 520) {
+          camera.targetZoom = 0.86;
+        } else if (shortest < 740) {
+          camera.targetZoom = 0.96;
+        } else {
+          camera.targetZoom = 1.05;
+        }
+        camera.zoom = camera.targetZoom;
       }
-      camera.zoom = camera.targetZoom;
     }
 
     function adjustZoom(delta) {
+      userAdjustedZoom = true;
       camera.targetZoom = Math.max(
         config.CAMERA.MIN_ZOOM,
         Math.min(config.CAMERA.MAX_ZOOM, camera.targetZoom + delta)

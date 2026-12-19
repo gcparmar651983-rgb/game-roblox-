@@ -270,6 +270,9 @@ body {
   .move-hint {
     bottom: max(168px, calc(var(--safe-bottom) + 152px));
     font-size: 11px;
+    max-width: calc(100vw - 24px);
+    white-space: normal;
+    text-align: center;
   }
 }
 
