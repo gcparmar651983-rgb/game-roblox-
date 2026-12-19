@@ -1,0 +1,81 @@
+/**
+ * POCKET HEIST — Stage 1 Optional Procedural Sound Effects
+ * Zero external audio assets; gentle warm marimba/chime feedback via Web Audio API.
+ */
+(function (global) {
+  'use strict';
+
+  let ctx = null;
+  let muted = false;
+
+  try {
+    muted = localStorage.getItem('ph_muted') === '1';
+  } catch (e) {
+    muted = false;
+  }
+
+  function ensureContext() {
+    if (muted) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function playTone(freqStart, freqEnd, duration, gainPeak, type) {
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freqStart, now);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  global.PHAudio = {
+    isMuted() {
+      return muted;
+    },
+    setMuted(val) {
+      muted = !!val;
+      try {
+        localStorage.setItem('ph_muted', muted ? '1' : '0');
+      } catch (e) {}
+    },
+    toggleMute() {
+      this.setMuted(!muted);
+      if (!muted) this.playClick();
+      return muted;
+    },
+    playClick() {
+      playTone(540, 680, 0.08, 0.06, 'triangle');
+    },
+    playInteract() {
+      playTone(440, 660, 0.14, 0.075, 'triangle');
+      setTimeout(() => playTone(660, 880, 0.18, 0.065, 'sine'), 55);
+    },
+    playClose() {
+      playTone(460, 320, 0.11, 0.055, 'triangle');
+    },
+    playEggChime() {
+      playTone(523.25, 523.25, 0.16, 0.06, 'sine');
+      setTimeout(() => playTone(659.25, 659.25, 0.16, 0.06, 'sine'), 80);
+      setTimeout(() => playTone(783.99, 1046.5, 0.24, 0.055, 'sine'), 160);
+    },
+  };
+})(window);

@@ -1,0 +1,6 @@
+{
+  "name": "Pocket Heist",
+  "description": "Stage 1 playable fantasy island world prototype featuring smooth 8-directional movement, cozy base cottage, egg incubation sanctuary, waterfall, animated foliage, interactive proximity prompts, and mobile-first HUD.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#1b5e6b" />
+  <title>Pocket Heist — Stage 1 Prototype</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Pocket Heist fantasy island world"></canvas>
+
+    <!-- TOP HUD -->
+    <header class="hud-top">
+      <div class="hud-left">
+        <div class="profile-pill" aria-label="Player level and status">
+          <div class="avatar-badge" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="18" r="9" fill="#FBD8BC" stroke="#2B1F16" stroke-width="2" />
+              <path d="M7 16c1.2-6 5-9 9-9s7.8 3 9 9c-2.5-2.5-5.5-3.4-9-3.4S9.5 13.5 7 16Z" fill="#4B2F23" />
+              <circle cx="12.5" cy="18.5" r="1.4" fill="#241C16" />
+              <circle cx="19.5" cy="18.5" r="1.4" fill="#241C16" />
+              <path d="M11 26c1.6-2 3.3-2.6 5-2.6s3.4.6 5 2.6" stroke="#DC4E44" stroke-width="4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="profile-meta">
+            <div class="profile-row">
+              <span id="hud-name" class="player-name">Scout</span>
+              <span id="hud-level" class="level-tag">LV 1</span>
+            </div>
+            <div class="xp-track" aria-hidden="true">
+              <div id="hud-xp" class="xp-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="coins-pill" aria-label="Coins balance">
+          <svg class="coin-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="#F5C445" stroke="#8F5B0C" stroke-width="2" />
+            <circle cx="12" cy="12" r="6.5" fill="#FFE680" stroke="#C98C16" stroke-width="1.2" />
+            <path d="M12 7.8v8.4M9.5 10.2h5M9.5 13.8h5" stroke="#A66B0E" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <span id="hud-coins">250</span>
+        </div>
+      </div>
+
+      <div class="brand-chip" aria-hidden="true">
+        <span class="brand-title">POCKET HEIST</span>
+        <span class="brand-sub">STAGE 1 • SUNMEADOW ISLE</span>
+      </div>
+
+      <nav class="hud-actions" aria-label="Game shortcuts">
+        <button id="sound-btn" class="icon-btn" type="button" aria-label="Mute sound"></button>
+        <button id="recenter-btn" class="icon-btn" type="button" aria-label="Center camera on player">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="6" />
+            <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+          </svg>
+        </button>
+        <button id="menu-btn" class="icon-btn" type="button" aria-label="Open game menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </nav>
+    </header>
+
+    <!-- SUBTLE ONBOARDING HINT (Fades after first move) -->
+    <div id="move-hint" class="move-hint">
+      Move with WASD / Arrows or Joystick • Interact with E or Button
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- MOBILE VIRTUAL JOYSTICK & TOUCH INTERACT BUTTON -->
+    <div id="touch-controls" class="touch-controls hidden-touch">
+      <div id="joystick-zone" class="joystick-zone" aria-label="Movement joystick">
+        <div class="joystick-ring"></div>
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+
+      <button id="interact-btn" class="interact-btn" type="button" disabled aria-label="Interact with nearby object">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2 15 8l6 .9-4.5 4.2 1.1 6L12 16l-5.6 3.1 1.1-6L3 8.9 9 8l3-6Z" />
+        </svg>
+        <span id="interact-btn-label" class="interact-btn-label">INTERACT</span>
+      </button>
+    </div>
+
+    <!-- INTERACTION INSPECTION MODAL -->
+    <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <div id="modal-icon" class="modal-icon-box" aria-hidden="true"></div>
+            <div>
+              <span id="modal-badge" class="modal-badge">DISCOVERY</span>
+              <h2 id="modal-title" class="modal-title">Landmark</h2>
+              <p id="modal-subtitle" class="modal-subtitle">Sunmeadow Isle</p>
+            </div>
+          </div>
+          <button id="modal-close" class="close-btn" type="button" aria-label="Close dialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <div id="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- STAGE 1 MENU & CONTROLS MODAL -->
+    <div id="menu-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <div class="modal-icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
+              </svg>
+            </div>
+            <div>
+              <span class="modal-badge">STAGE 1 PROTOTYPE</span>
+              <h2 id="menu-title" class="modal-title">Pocket Heist Menu</h2>
+              <p class="modal-subtitle">World exploration &amp; display options</p>
+            </div>
+          </div>
+          <button id="menu-close" class="close-btn" type="button" aria-label="Close menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="menu-grid">
+          <button id="toggle-sound-menu-btn" class="menu-action-btn" type="button">Sound: On</button>
+          <button id="toggle-touch-btn" class="menu-action-btn" type="button">Touch Pad: Shown</button>
+          <button id="zoom-out-btn" class="menu-action-btn" type="button">Zoom Out</button>
+          <button id="zoom-in-btn" class="menu-action-btn" type="button">Zoom In</button>
+          <button id="reset-pos-btn" class="menu-action-btn primary" type="button">Return to Central Plaza</button>
+        </div>
+
+        <div class="controls-note">
+          <strong>Desktop:</strong> WASD or Arrow keys to move • E or Space to interact • Esc to close.<br />
+          <strong>Mobile:</strong> Drag the left joystick to walk • Tap the glowing right button (or the floating label) to inspect nearby landmarks.<br />
+          <strong>Stage 1 Scope:</strong> World exploration prototype only. Creature battles, hatching, raids, economy, and multiplayer come in later stages.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular game scripts loaded in clean dependency order (works on file:// and http://) -->
+  <script src="js/config.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,1213 @@
+/**
+ * POCKET HEIST — Stage 1 Procedural Sprite & Prop Library
+ * Cleanly separated from simulation logic with a sprite registry hook so future
+ * PNG/sprite-sheet assets can replace procedural drawings by key.
+ */
+(function (global) {
+  'use strict';
+
+  const spriteRegistry = {};
+
+  function registerSprite(key, img) {
+    spriteRegistry[key] = img;
+  }
+
+  function hasSprite(key) {
+    return !!(spriteRegistry[key] && spriteRegistry[key].complete && spriteRegistry[key].naturalWidth > 0);
+  }
+
+  function drawOrFallback(ctx, key, x, y, w, h, fallbackFn) {
+    if (hasSprite(key)) {
+      ctx.drawImage(spriteRegistry[key], x - w / 2, y - h, w, h);
+      return;
+    }
+    fallbackFn();
+  }
+
+  function roundedRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  // ---------- DECORATIVE FANTASY EGG ----------
+  function drawEgg(ctx, x, y, kind, time, phase, scale) {
+    const s = scale || 1;
+    const wobble = Math.sin(time * 2.2 + phase) * 0.055;
+    const bob = Math.sin(time * 3.1 + phase * 1.3) * 1.6;
+
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.rotate(wobble);
+    ctx.scale(s, s);
+
+    // Subtle soft glow under egg
+    const glowColor =
+      kind === 'emerald'
+        ? 'rgba(104, 240, 148, 0.34)'
+        : kind === 'amber'
+        ? 'rgba(255, 174, 92, 0.38)'
+        : 'rgba(128, 198, 255, 0.42)';
+    const gRad = ctx.createRadialGradient(0, -10, 2, 0, -10, 22);
+    gRad.addColorStop(0, glowColor);
+    gRad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gRad;
+    ctx.beginPath();
+    ctx.arc(0, -10, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Egg silhouette
+    ctx.beginPath();
+    ctx.moveTo(0, -28);
+    ctx.bezierCurveTo(13, -28, 17, -11, 15, 0);
+    ctx.bezierCurveTo(14, 9, 7, 13, 0, 13);
+    ctx.bezierCurveTo(-7, 13, -14, 9, -15, 0);
+    ctx.bezierCurveTo(-17, -11, -13, -28, 0, -28);
+    ctx.closePath();
+
+    const grad = ctx.createRadialGradient(-5, -15, 2, 0, -8, 24);
+    if (kind === 'emerald') {
+      grad.addColorStop(0, '#D4FFAE');
+      grad.addColorStop(0.5, '#4CC27E');
+      grad.addColorStop(1, '#1E764E');
+    } else if (kind === 'amber') {
+      grad.addColorStop(0, '#FFF1A8');
+      grad.addColorStop(0.5, '#F4824E');
+      grad.addColorStop(1, '#AE3B2B');
+    } else {
+      grad.addColorStop(0, '#E7F4FF');
+      grad.addColorStop(0.5, '#7898F2');
+      grad.addColorStop(1, '#434A9E');
+    }
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+    // Original decorative motifs
+    if (kind === 'emerald') {
+      ctx.strokeStyle = '#F5DF86';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-12, -4);
+      ctx.quadraticCurveTo(0, -13, 12, -2);
+      ctx.moveTo(-10, 5);
+      ctx.quadraticCurveTo(0, -2, 11, 7);
+      ctx.stroke();
+      ctx.fillStyle = '#B7FF9E';
+      ctx.beginPath();
+      ctx.ellipse(-4, -18, 4.5, 2.2, -0.5, 0, Math.PI * 2);
+      ctx.ellipse(4, -17, 4, 2, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 'amber') {
+      ctx.fillStyle = '#FFE48C';
+      ctx.beginPath();
+      ctx.moveTo(-14, 12);
+      ctx.quadraticCurveTo(-7, -6, -1, 4);
+      ctx.quadraticCurveTo(5, -10, 14, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#FFAD5A';
+      ctx.beginPath();
+      ctx.arc(0, -13, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = '#B8ECFF';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-12, -8);
+      ctx.lineTo(-4, -3);
+      ctx.lineTo(1, -13);
+      ctx.lineTo(7, -5);
+      ctx.lineTo(14, -10);
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(-5, 3, 2.1, 0, Math.PI * 2);
+      ctx.arc(6, 5, 1.8, 0, Math.PI * 2);
+      ctx.arc(1, -19, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Gloss highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(-5.5, -16, 3.2, 6.2, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Crisp cartoon outline
+    ctx.strokeStyle = '#2B241D';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- PLAYER HOUSE / BASE ----------
+  function drawHouse(ctx, b, time, highlighted) {
+    drawOrFallback(ctx, 'house', b.x, b.y, 260, 230, () => {
+      const x = b.x;
+      const y = b.y;
+
+      ctx.save();
+      // Ground contact shadow
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x + 12, y - 8, 126, 42, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (highlighted) {
+        ctx.strokeStyle = 'rgba(255, 238, 140, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(x, y - 4, 118, 36, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Cozy wooden front porch slab
+      roundedRect(ctx, x - 44, y - 16, 88, 26, 6);
+      ctx.fillStyle = '#9D6C3A';
+      ctx.fill();
+      ctx.strokeStyle = '#3C2819';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      // Plank lines
+      ctx.strokeStyle = '#6E4520';
+      ctx.lineWidth = 1.5;
+      for (let i = -28; i <= 28; i += 14) {
+        ctx.beginPath();
+        ctx.moveTo(x + i, y - 16);
+        ctx.lineTo(x + i, y + 10);
+        ctx.stroke();
+      }
+      // Woven welcome mat
+      roundedRect(ctx, x - 20, y - 9, 40, 14, 4);
+      ctx.fillStyle = '#CE8F53';
+      ctx.fill();
+      ctx.strokeStyle = '#734221';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Stone foundation plinth
+      roundedRect(ctx, x - 96, y - 26, 192, 22, 5);
+      ctx.fillStyle = '#8F8E7F';
+      ctx.fill();
+      ctx.strokeStyle = '#3B3A33';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Main warm plaster & timber wall
+      roundedRect(ctx, x - 92, y - 102, 184, 78, 4);
+      const wallGrad = ctx.createLinearGradient(x, y - 102, x, y - 24);
+      wallGrad.addColorStop(0, '#F6EAD2');
+      wallGrad.addColorStop(1, '#E2CEAA');
+      ctx.fillStyle = wallGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#3C2A1B';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Vertical timber framing beams
+      ctx.fillStyle = '#7C4F28';
+      [-92, -38, 30, 82].forEach((ox) => {
+        ctx.fillRect(x + ox, y - 102, 10, 78);
+        ctx.strokeRect(x + ox, y - 102, 10, 78);
+      });
+
+      // Arched wooden front door
+      ctx.beginPath();
+      ctx.moveTo(x - 22, y - 16);
+      ctx.lineTo(x - 22, y - 58);
+      ctx.arc(x, y - 58, 22, Math.PI, 0);
+      ctx.lineTo(x + 22, y - 16);
+      ctx.closePath();
+      ctx.fillStyle = '#6D3E20';
+      ctx.fill();
+      ctx.strokeStyle = '#2E1B10';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      // Door inner bevel & brass ring
+      ctx.beginPath();
+      ctx.moveTo(x - 15, y - 18);
+      ctx.lineTo(x - 15, y - 57);
+      ctx.arc(x, y - 57, 15, Math.PI, 0);
+      ctx.lineTo(x + 15, y - 18);
+      ctx.strokeStyle = '#4A2813';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y - 72);
+      ctx.lineTo(x, y - 18);
+      ctx.stroke();
+      ctx.fillStyle = '#F6C94E';
+      ctx.beginPath();
+      ctx.arc(x + 10, y - 42, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#4A2E08';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Warm glowing side bay windows
+      const flicker = 0.88 + Math.sin(time * 4.5) * 0.08;
+      [-64, 62].forEach((wx) => {
+        // Window frame
+        roundedRect(ctx, x + wx - 17, y - 76, 34, 30, 5);
+        ctx.fillStyle = '#5D3920';
+        ctx.fill();
+        ctx.strokeStyle = '#2B1B11';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Warm golden glass glow
+        roundedRect(ctx, x + wx - 13, y - 72, 26, 22, 3);
+        const wGrad = ctx.createRadialGradient(x + wx, y - 61, 2, x + wx, y - 61, 18);
+        wGrad.addColorStop(0, `rgba(255, 240, 156, ${flicker})`);
+        wGrad.addColorStop(1, '#E89B3C');
+        ctx.fillStyle = wGrad;
+        ctx.fill();
+        // Mullions
+        ctx.strokeStyle = '#5D3920';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x + wx, y - 72);
+        ctx.lineTo(x + wx, y - 50);
+        ctx.moveTo(x + wx - 13, y - 61);
+        ctx.lineTo(x + wx + 13, y - 61);
+        ctx.stroke();
+        // Window flower box
+        roundedRect(ctx, x + wx - 18, y - 48, 36, 9, 2);
+        ctx.fillStyle = '#8C582D';
+        ctx.fill();
+        ctx.strokeStyle = '#3B2412';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        // Tiny foliage & blooms in box
+        ctx.fillStyle = '#549E3D';
+        ctx.beginPath();
+        ctx.arc(x + wx - 10, y - 48, 5, 0, Math.PI * 2);
+        ctx.arc(x + wx, y - 50, 6, 0, Math.PI * 2);
+        ctx.arc(x + wx + 10, y - 48, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = wx < 0 ? '#FF9EB5' : '#FFE46B';
+        ctx.beginPath();
+        ctx.arc(x + wx - 8, y - 50, 2.5, 0, Math.PI * 2);
+        ctx.arc(x + wx + 5, y - 51, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Stone chimney behind left roof slope
+      roundedRect(ctx, x - 72, y - 186, 28, 48, 4);
+      ctx.fillStyle = '#8A897A';
+      ctx.fill();
+      ctx.strokeStyle = '#3A3832';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      roundedRect(ctx, x - 77, y - 192, 38, 11, 3);
+      ctx.fillStyle = '#A8A695';
+      ctx.fill();
+      ctx.stroke();
+
+      // Main roof overhang shadow
+      ctx.fillStyle = 'rgba(42, 26, 14, 0.25)';
+      ctx.fillRect(x - 102, y - 102, 204, 14);
+
+      // Sloped terracotta-coral cartoon roof with soft moss accent
+      ctx.beginPath();
+      ctx.moveTo(x - 118, y - 92);
+      ctx.quadraticCurveTo(x - 62, y - 160, x - 4, y - 178);
+      ctx.lineTo(x + 4, y - 178);
+      ctx.quadraticCurveTo(x + 62, y - 160, x + 118, y - 92);
+      ctx.quadraticCurveTo(x, y - 78, x - 118, y - 92);
+      ctx.closePath();
+
+      const rGrad = ctx.createLinearGradient(x - 80, y - 180, x + 60, y - 80);
+      rGrad.addColorStop(0, '#E37A54');
+      rGrad.addColorStop(0.55, '#C45337');
+      rGrad.addColorStop(1, '#923523');
+      ctx.fillStyle = rGrad;
+      ctx.fill();
+
+      // Shingle rows clipped inside roof
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(84, 24, 16, 0.34)';
+      ctx.lineWidth = 2;
+      for (let ry = y - 156; ry <= y - 94; ry += 16) {
+        ctx.beginPath();
+        for (let rx = x - 122; rx <= x + 122; rx += 26) {
+          ctx.arc(rx + ((ry / 16) % 2) * 13, ry, 13, 0, Math.PI, false);
+        }
+        ctx.stroke();
+      }
+      // Subtle lush moss patches clinging to the roof
+      ctx.fillStyle = 'rgba(104, 174, 70, 0.62)';
+      ctx.beginPath();
+      ctx.ellipse(x - 56, y - 124, 22, 9, -0.42, 0, Math.PI * 2);
+      ctx.ellipse(x - 74, y - 110, 14, 7, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(x + 54, y - 134, 14, 6, 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Roof outline
+      ctx.strokeStyle = '#3B1E14';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Ornamental ridge timber & gold finial emblem
+      ctx.fillStyle = '#F2C14B';
+      ctx.beginPath();
+      ctx.arc(x, y - 178, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#4A2C0A';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Tiny eaves awning above door + hanging porch lantern
+      ctx.beginPath();
+      ctx.moveTo(x - 38, y - 78);
+      ctx.lineTo(x, y - 96);
+      ctx.lineTo(x + 38, y - 78);
+      ctx.closePath();
+      ctx.fillStyle = '#AE462D';
+      ctx.fill();
+      ctx.strokeStyle = '#381B12';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Porch lantern with warm glow halo
+      const lx = x + 31;
+      const ly = y - 62;
+      const lGlow = ctx.createRadialGradient(lx, ly, 2, lx, ly, 34);
+      lGlow.addColorStop(0, 'rgba(255, 224, 128, 0.55)');
+      lGlow.addColorStop(1, 'rgba(255, 200, 80, 0)');
+      ctx.fillStyle = lGlow;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFE88A';
+      ctx.fillRect(lx - 4, ly - 5, 8, 10);
+      ctx.strokeStyle = '#3D2715';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(lx - 4, ly - 5, 8, 10);
+
+      ctx.restore();
+    });
+  }
+
+  // ---------- EGG INCUBATOR STATION ----------
+  function drawIncubator(ctx, b, time, highlighted) {
+    drawOrFallback(ctx, 'incubator', b.x, b.y, 270, 220, () => {
+      const x = b.x;
+      const y = b.y;
+      const pulse = 0.5 + 0.5 * Math.sin(time * 2.6);
+
+      ctx.save();
+      // Contact shadow
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x + 10, y - 6, 126, 48, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (highlighted) {
+        ctx.strokeStyle = 'rgba(130, 232, 255, 0.9)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(x, y - 8, 122, 46, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Carved stone circular platform
+      ctx.fillStyle = '#808882';
+      ctx.beginPath();
+      ctx.ellipse(x, y - 14, 114, 48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#313834';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Platform top sunlit bevel
+      ctx.fillStyle = '#B7B9A6';
+      ctx.beginPath();
+      ctx.ellipse(x, y - 24, 110, 44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#4B4E44';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Recessed glowing azure rune ring on deck
+      ctx.strokeStyle = `rgba(68, 214, 255, ${0.48 + pulse * 0.42})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 26, 86, 33, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Woven cozy timber & straw nest bed (tactile craft echoing reference image)
+      ctx.fillStyle = '#9D6733';
+      ctx.beginPath();
+      ctx.ellipse(x, y - 30, 74, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#472B12';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      // Golden soft straw center
+      const strawGrad = ctx.createRadialGradient(x, y - 36, 8, x, y - 32, 66);
+      strawGrad.addColorStop(0, '#FFE48E');
+      strawGrad.addColorStop(0.7, '#D8A64A');
+      strawGrad.addColorStop(1, '#A47128');
+      ctx.fillStyle = strawGrad;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 33, 64, 23, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Small woven rope lashings along rim
+      ctx.strokeStyle = '#EAD7A5';
+      ctx.lineWidth = 3;
+      for (let i = -3; i <= 3; i++) {
+        const rx = x + i * 20;
+        ctx.beginPath();
+        ctx.moveTo(rx - 4, y - 16);
+        ctx.lineTo(rx + 4, y - 8);
+        ctx.stroke();
+      }
+
+      // Back gazebo timber pillars
+      ctx.fillStyle = '#7D5029';
+      ctx.strokeStyle = '#331F0E';
+      ctx.lineWidth = 2.2;
+      [-76, 62].forEach((ox) => {
+        roundedRect(ctx, x + ox, y - 122, 14, 86, 4);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // THREE DECORATIVE FANTASY EGGS nestled cleanly in golden straw
+      drawEgg(ctx, x - 34, y - 34, 'emerald', time, 0.2, 1.0);
+      drawEgg(ctx, x, y - 40, 'amber', time, 2.1, 1.12);
+      drawEgg(ctx, x + 34, y - 34, 'storm', time, 4.0, 1.0);
+
+      // Front low curved wooden edge posts + glowing energy filaments
+      ctx.strokeStyle = `rgba(110, 232, 255, ${0.28 + pulse * 0.3})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 34, y - 58);
+      ctx.quadraticCurveTo(x, y - 120, x, y - 134);
+      ctx.moveTo(x + 34, y - 58);
+      ctx.quadraticCurveTo(x, y - 120, x, y - 134);
+      ctx.stroke();
+
+      // Side glowing miniature lamp posts on front corners
+      [-92, 92].forEach((ox) => {
+        roundedRect(ctx, x + ox - 5, y - 48, 10, 34, 3);
+        ctx.fillStyle = '#6E4623';
+        ctx.fill();
+        ctx.strokeStyle = '#2F1D0E';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        const g = ctx.createRadialGradient(x + ox, y - 52, 2, x + ox, y - 52, 20);
+        g.addColorStop(0, `rgba(130, 240, 255, ${0.7 + pulse * 0.3})`);
+        g.addColorStop(1, 'rgba(50, 180, 255, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x + ox, y - 52, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#A8F2FF';
+        ctx.beginPath();
+        ctx.arc(x + ox, y - 52, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Gazebo curved teal-slate canopy roof
+      ctx.beginPath();
+      ctx.moveTo(x - 102, y - 108);
+      ctx.quadraticCurveTo(x - 42, y - 168, x, y - 178);
+      ctx.quadraticCurveTo(x + 42, y - 168, x + 102, y - 108);
+      ctx.quadraticCurveTo(x, y - 92, x - 102, y - 108);
+      ctx.closePath();
+
+      const canopyGrad = ctx.createLinearGradient(x - 60, y - 176, x + 60, y - 102);
+      canopyGrad.addColorStop(0, '#46A49B');
+      canopyGrad.addColorStop(0.5, '#2E787F');
+      canopyGrad.addColorStop(1, '#1E505C');
+      ctx.fillStyle = canopyGrad;
+      ctx.fill();
+
+      // Golden trim scallop edge
+      ctx.strokeStyle = '#331E12';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Decorative roof ribs
+      ctx.strokeStyle = 'rgba(245, 206, 108, 0.72)';
+      ctx.lineWidth = 2.6;
+      [-54, -18, 18, 54].forEach((ox) => {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 174);
+        ctx.quadraticCurveTo(x + ox * 0.7, y - 140, x + ox * 1.4, y - 106);
+        ctx.stroke();
+      });
+
+      // Floating azure crystal spire crowning the hatchery
+      const spireY = y - 196 + Math.sin(time * 2.8) * 3.5;
+      const sg = ctx.createRadialGradient(x, spireY, 2, x, spireY, 34);
+      sg.addColorStop(0, 'rgba(130, 238, 255, 0.72)');
+      sg.addColorStop(1, 'rgba(60, 175, 255, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(x, spireY, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(x, spireY - 18);
+      ctx.lineTo(x + 11, spireY);
+      ctx.lineTo(x, spireY + 15);
+      ctx.lineTo(x - 11, spireY);
+      ctx.closePath();
+      ctx.fillStyle = '#6BE3FF';
+      ctx.fill();
+      ctx.strokeStyle = '#184A84';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.beginPath();
+      ctx.moveTo(x, spireY - 15);
+      ctx.lineTo(x - 6, spireY - 1);
+      ctx.lineTo(x, spireY + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    });
+  }
+
+  // ---------- LUSH CARTOON CANOPY TREE ----------
+  const TREE_PALETTES = [
+    { dark: '#2F6E32', mid: '#4E9B3E', light: '#81C854', hi: '#AEE16E' },
+    { dark: '#356E38', mid: '#5B9D42', light: '#8FC859', hi: '#BDE478' },
+    { dark: '#275E38', mid: '#3E8647', light: '#6BB85C', hi: '#9AD474' },
+  ];
+
+  function drawTree(ctx, t, time) {
+    const pal = TREE_PALETTES[t.variant % TREE_PALETTES.length];
+    const s = t.scale;
+    const sway = Math.sin(time * 1.45 + t.x * 0.017 + t.y * 0.013) * 3.2 * s;
+
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.scale(s, s);
+
+    // Soft cast shadow on ground
+    ctx.fillStyle = 'rgba(28, 48, 22, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(14, -2, 46, 20, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sculpted trunk
+    ctx.fillStyle = '#734B2A';
+    ctx.strokeStyle = '#331F10';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-13, 2);
+    ctx.quadraticCurveTo(-9, -24, -10, -48);
+    ctx.lineTo(10, -48);
+    ctx.quadraticCurveTo(9, -24, 15, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Bark highlight
+    ctx.strokeStyle = '#9C6A3E';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-4, -4);
+    ctx.quadraticCurveTo(-3, -24, -3, -44);
+    ctx.stroke();
+
+    // Canopy clusters with gentle breeze sway
+    ctx.translate(sway, 0);
+
+    // Deep lower shade puffs
+    ctx.fillStyle = pal.dark;
+    ctx.beginPath();
+    ctx.arc(-28, -56, 26, 0, Math.PI * 2);
+    ctx.arc(28, -54, 24, 0, Math.PI * 2);
+    ctx.arc(0, -48, 30, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mid emerald crown puffs
+    ctx.fillStyle = pal.mid;
+    ctx.beginPath();
+    ctx.arc(-24, -68, 27, 0, Math.PI * 2);
+    ctx.arc(24, -66, 26, 0, Math.PI * 2);
+    ctx.arc(-4, -84, 30, 0, Math.PI * 2);
+    ctx.arc(10, -76, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sunlit top-left leaf puffs
+    ctx.fillStyle = pal.light;
+    ctx.beginPath();
+    ctx.arc(-18, -80, 19, 0, Math.PI * 2);
+    ctx.arc(4, -92, 22, 0, Math.PI * 2);
+    ctx.arc(20, -76, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Warm golden crown highlight flecks
+    ctx.fillStyle = pal.hi;
+    ctx.beginPath();
+    ctx.arc(-8, -98, 9, 0, Math.PI * 2);
+    ctx.arc(10, -96, 6.5, 0, Math.PI * 2);
+    ctx.arc(-22, -83, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft dark cartoon canopy silhouette hint
+    ctx.strokeStyle = 'rgba(26, 56, 24, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(-28, -56, 26, Math.PI * 0.6, Math.PI * 1.35);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // ---------- STANDALONE PROPS ----------
+  function drawProp(ctx, p, time, highlighted) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    if (p.type === 'bush') {
+      const s = p.scale || 1;
+      const sway = Math.sin(time * 2.0 + p.x * 0.04) * 1.4;
+      ctx.scale(s, s);
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(4, 2, 24, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(sway, 0);
+      ctx.fillStyle = '#336E31';
+      ctx.beginPath();
+      ctx.arc(-11, -8, 13, 0, Math.PI * 2);
+      ctx.arc(11, -8, 12, 0, Math.PI * 2);
+      ctx.arc(0, -14, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#5CA943';
+      ctx.beginPath();
+      ctx.arc(-9, -12, 10, 0, Math.PI * 2);
+      ctx.arc(8, -12, 9.5, 0, Math.PI * 2);
+      ctx.arc(-1, -18, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#8AD15C';
+      ctx.beginPath();
+      ctx.arc(-5, -21, 5.5, 0, Math.PI * 2);
+      ctx.arc(5, -18, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (p.berry) {
+        ctx.fillStyle = '#EA5468';
+        [[-11, -11], [-3, -15], [7, -11], [2, -6], [11, -14]].forEach(([bx, by]) => {
+          ctx.beginPath();
+          ctx.arc(bx, by, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    } else if (p.type === 'rock_large' || p.type === 'rock_small') {
+      const big = p.type === 'rock_large';
+      const rw = big ? 28 : 16;
+      const rh = big ? 20 : 12;
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(3, 3, rw, rh * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-rw, 0);
+      ctx.quadraticCurveTo(-rw * 0.9, -rh * 1.1, -rw * 0.2, -rh * 1.18);
+      ctx.quadraticCurveTo(rw * 0.7, -rh * 1.15, rw, -rh * 0.15);
+      ctx.quadraticCurveTo(rw * 0.8, rh * 0.35, -rw * 0.85, rh * 0.28);
+      ctx.closePath();
+      ctx.fillStyle = '#878E86';
+      ctx.fill();
+      ctx.strokeStyle = '#3C423D';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Sunlit stone facet
+      ctx.fillStyle = '#B2B8AB';
+      ctx.beginPath();
+      ctx.ellipse(-rw * 0.24, -rh * 0.65, rw * 0.45, rh * 0.32, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      // Moss cap
+      ctx.fillStyle = '#62A843';
+      ctx.beginPath();
+      ctx.ellipse(rw * 0.25, -rh * 0.82, rw * 0.32, rh * 0.2, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.type === 'crystal_small' || p.type === 'crystal_large') {
+      const big = p.type === 'crystal_large';
+      const s = big ? 1.55 : 0.85;
+      const pulse = 0.55 + 0.45 * Math.sin(time * 2.9 + p.x * 0.05);
+      ctx.scale(s, s);
+
+      if (highlighted) {
+        ctx.strokeStyle = 'rgba(140, 240, 255, 0.92)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 26, 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Ground azure glow halo
+      const g = ctx.createRadialGradient(0, -10, 4, 0, -10, 40);
+      g.addColorStop(0, `rgba(92, 218, 255, ${0.48 * pulse})`);
+      g.addColorStop(1, 'rgba(30, 140, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, -10, 40, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shard helper
+      const shard = (ox, oy, h, w, ang, fill, hi) => {
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(0, -h);
+        ctx.lineTo(w, -h * 0.32);
+        ctx.lineTo(w * 0.72, 2);
+        ctx.lineTo(-w * 0.72, 2);
+        ctx.lineTo(-w, -h * 0.32);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = '#144075';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = hi;
+        ctx.beginPath();
+        ctx.moveTo(0, -h + 2);
+        ctx.lineTo(-w * 0.7, -h * 0.32);
+        ctx.lineTo(0, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+
+      shard(-11, 2, 26, 8, -0.35, '#2694EB', '#92E9FF');
+      shard(12, 3, 23, 7, 0.38, '#1D7ED6', '#83E3FF');
+      shard(0, 4, 38, 10, 0.04, '#36B2FF', '#C4F7FF');
+    } else if (p.type === 'lantern_post') {
+      const flicker = 0.75 + Math.sin(time * 5.2 + p.x) * 0.16;
+      if (highlighted) {
+        ctx.strokeStyle = 'rgba(255, 232, 132, 0.9)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.26)';
+      ctx.beginPath();
+      ctx.ellipse(4, 2, 10, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      roundedRect(ctx, -4, -38, 8, 40, 2);
+      ctx.fillStyle = '#734A26';
+      ctx.fill();
+      ctx.strokeStyle = '#311E0F';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#734A26';
+      ctx.fillRect(-4, -38, 15, 5);
+      // Warm glow pool
+      const glow = ctx.createRadialGradient(10, -28, 2, 10, -28, 36);
+      glow.addColorStop(0, `rgba(255, 226, 128, ${0.52 * flicker})`);
+      glow.addColorStop(1, 'rgba(255, 190, 60, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(10, -28, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFF09E';
+      roundedRect(ctx, 5, -32, 10, 11, 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3B2512';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    } else if (p.type === 'signpost') {
+      if (highlighted) {
+        ctx.strokeStyle = 'rgba(255, 238, 140, 0.9)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 24, 10, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(5, 3, 18, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      roundedRect(ctx, -5, -48, 10, 50, 3);
+      ctx.fillStyle = '#7F522B';
+      ctx.fill();
+      ctx.strokeStyle = '#341F10';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Right arrow board
+      ctx.beginPath();
+      ctx.moveTo(-18, -42);
+      ctx.lineTo(18, -42);
+      ctx.lineTo(28, -34);
+      ctx.lineTo(18, -26);
+      ctx.lineTo(-18, -26);
+      ctx.closePath();
+      ctx.fillStyle = '#C99352';
+      ctx.fill();
+      ctx.stroke();
+      // Left arrow board
+      ctx.beginPath();
+      ctx.moveTo(16, -24);
+      ctx.lineTo(-18, -24);
+      ctx.lineTo(-28, -16);
+      ctx.lineTo(-18, -8);
+      ctx.lineTo(16, -8);
+      ctx.closePath();
+      ctx.fillStyle = '#B47D3E';
+      ctx.fill();
+      ctx.stroke();
+    } else if (p.type === 'basket') {
+      // Cozy woven harvest basket inspired by the reference image
+      if (highlighted) {
+        ctx.strokeStyle = 'rgba(255, 238, 140, 0.9)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 32, 16, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(4, 4, 28, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#B87E3D';
+      ctx.beginPath();
+      ctx.ellipse(0, -6, 26, 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#472C12';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      // Woven rim
+      ctx.fillStyle = '#DFAB64';
+      ctx.beginPath();
+      ctx.ellipse(0, -14, 25, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Lush greens & red/golden berries inside
+      ctx.fillStyle = '#5CA844';
+      ctx.beginPath();
+      ctx.ellipse(-6, -15, 10, 6, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(8, -14, 9, 5.5, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      [
+        [-8, -17, '#EB4D55'],
+        [-1, -19, '#FFCF4D'],
+        [6, -17, '#E0486B'],
+        [2, -13, '#F27D3B'],
+        [-10, -12, '#A2D958'],
+      ].forEach(([bx, by, c]) => {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(bx, by, 4.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#402418';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+    } else if (p.type === 'barrel') {
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(3, 3, 15, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      roundedRect(ctx, -12, -24, 24, 26, 7);
+      ctx.fillStyle = '#A86E39';
+      ctx.fill();
+      ctx.strokeStyle = '#3B2411';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = '#434A4C';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-12, -16);
+      ctx.lineTo(12, -16);
+      ctx.moveTo(-12, -6);
+      ctx.lineTo(12, -6);
+      ctx.stroke();
+      ctx.fillStyle = '#C68B50';
+      ctx.beginPath();
+      ctx.ellipse(0, -22, 10, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3B2411';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    } else if (p.type === 'crate') {
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(4, 3, 16, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      roundedRect(ctx, -14, -22, 28, 24, 3);
+      ctx.fillStyle = '#B88044';
+      ctx.fill();
+      ctx.strokeStyle = '#422811';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-14, -22);
+      ctx.lineTo(14, 2);
+      ctx.moveTo(14, -22);
+      ctx.lineTo(-14, 2);
+      ctx.strokeStyle = '#754920';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    } else if (p.type === 'flower_pot') {
+      ctx.fillStyle = '#C96842';
+      ctx.beginPath();
+      ctx.moveTo(-8, -10);
+      ctx.lineTo(8, -10);
+      ctx.lineTo(6, 2);
+      ctx.lineTo(-6, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#4B2416';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#5BA843';
+      ctx.beginPath();
+      ctx.arc(0, -14, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFDF66';
+      ctx.beginPath();
+      ctx.arc(-3, -16, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FF94B4';
+      ctx.beginPath();
+      ctx.arc(4, -15, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.type === 'reeds') {
+      const sway = Math.sin(time * 2.4 + p.x * 0.05) * 4;
+      ctx.strokeStyle = '#3F7D3B';
+      ctx.lineWidth = 2.6;
+      [-7, 0, 7].forEach((ox, idx) => {
+        ctx.beginPath();
+        ctx.moveTo(ox, 2);
+        ctx.quadraticCurveTo(ox + sway * 0.5, -14, ox + sway + idx * 1.5, -24 - (idx % 2) * 8);
+        ctx.stroke();
+        if (idx === 1) {
+          ctx.fillStyle = '#6D4325';
+          ctx.beginPath();
+          ctx.ellipse(ox + sway + 1.5, -26, 3.2, 7, 0.12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    ctx.restore();
+  }
+
+  // ---------- FENCE SEGMENT ----------
+  function drawFenceSegment(ctx, f) {
+    const dx = f.x2 - f.x1;
+    const dy = f.y2 - f.y1;
+    const len = Math.hypot(dx, dy);
+    const posts = Math.max(2, Math.round(len / 44) + 1);
+
+    ctx.save();
+    // Rails behind posts
+    ctx.strokeStyle = '#3A2312';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(f.x1, f.y1 - 18);
+    ctx.lineTo(f.x2, f.y2 - 18);
+    ctx.moveTo(f.x1, f.y1 - 9);
+    ctx.lineTo(f.x2, f.y2 - 9);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#BA8349';
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.moveTo(f.x1, f.y1 - 18);
+    ctx.lineTo(f.x2, f.y2 - 18);
+    ctx.moveTo(f.x1, f.y1 - 9);
+    ctx.lineTo(f.x2, f.y2 - 9);
+    ctx.stroke();
+
+    // Posts
+    for (let i = 0; i < posts; i++) {
+      const t = i / (posts - 1);
+      const px = f.x1 + dx * t;
+      const py = f.y1 + dy * t;
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(px + 2, py + 2, 7, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      roundedRect(ctx, px - 5, py - 26, 10, 28, 3);
+      ctx.fillStyle = '#8C592C';
+      ctx.fill();
+      ctx.strokeStyle = '#331E0E';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#D5A264';
+      ctx.fillRect(px - 3.5, py - 25, 7, 4);
+    }
+    ctx.restore();
+  }
+
+  // ---------- PLAYER CHARACTER ("SCOUT") ----------
+  function drawPlayer(ctx, p, time) {
+    drawOrFallback(ctx, 'player', p.x, p.y, 64, 72, () => {
+      const bob = p.moving
+        ? Math.abs(Math.sin(p.walkPhase)) * 5.2
+        : Math.sin(time * 3.1) * 1.4;
+      const stride = p.moving ? Math.sin(p.walkPhase) * 6.5 : 0;
+      const facingBack = p.facingY < -0.35;
+      const flipX = p.facingX < -0.15 ? -1 : 1;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      // Ground contact shadow
+      ctx.fillStyle = 'rgba(24, 42, 20, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 17 - bob * 0.4, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(0, -bob);
+
+      // Boots with alternating walk cycle
+      ctx.fillStyle = '#5B3720';
+      ctx.strokeStyle = '#25170E';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(-6, -1 + stride * 0.5, 5.5, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(6, -1 - stride * 0.5, 5.5, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Adventurer trailing coral scarf
+      const scarfTailX = -p.facingX * (13 + (p.moving ? 6 : 2));
+      const scarfTailY = -20 + Math.sin(p.scarfWave) * (p.moving ? 4.5 : 2);
+      ctx.strokeStyle = '#C9423B';
+      ctx.lineWidth = 7.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.quadraticCurveTo(scarfTailX * 0.6, scarfTailY - 4, scarfTailX, scarfTailY);
+      ctx.stroke();
+      ctx.strokeStyle = '#EE725C';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.quadraticCurveTo(scarfTailX * 0.6, scarfTailY - 4, scarfTailX, scarfTailY);
+      ctx.stroke();
+
+      // Body tunic (deep teal explorer outfit)
+      roundedRect(ctx, -12, -28, 24, 24, 9);
+      ctx.fillStyle = '#237A86';
+      ctx.fill();
+      ctx.strokeStyle = '#182C2E';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Leather belt & golden clasp
+      ctx.fillStyle = '#6E4222';
+      ctx.fillRect(-11, -13, 22, 5);
+      ctx.fillStyle = '#F5C445';
+      ctx.fillRect(-4, -14, 8, 7);
+      ctx.strokeStyle = '#3B240E';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-4, -14, 8, 7);
+
+      // Cute adventurer satchel slung diagonally on side/back
+      if (facingBack || Math.abs(p.facingX) > 0.35) {
+        ctx.fillStyle = '#B87A3C';
+        roundedRect(ctx, flipX * -14, -22, 11, 13, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#3A2310';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
+      // Head
+      ctx.fillStyle = '#FBD8BC';
+      ctx.beginPath();
+      ctx.arc(0, -37, 13.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#2B1F16';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Hair crown & tuft (original charming chestnut silhouette)
+      ctx.fillStyle = '#4B2F23';
+      ctx.beginPath();
+      if (facingBack) {
+        ctx.arc(0, -38, 14.2, 0, Math.PI * 2);
+      } else {
+        ctx.arc(0, -40, 14.2, Math.PI * 0.92, Math.PI * 2.08);
+        ctx.quadraticCurveTo(8, -42, 0, -44);
+        ctx.quadraticCurveTo(-8, -41, -13.5, -37);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#251711';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      // Expressive top hair tuft
+      ctx.fillStyle = '#6A4433';
+      ctx.beginPath();
+      ctx.ellipse(-2, -51, 5.5, 3.2, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive face (when not facing fully away)
+      if (!facingBack) {
+        const eyeOffX = p.facingX * 2.8;
+        const blinking = Math.sin(time * 0.85) > 0.975;
+        ctx.fillStyle = '#241C16';
+        if (blinking) {
+          ctx.fillRect(-6 + eyeOffX, -36, 4, 1.5);
+          ctx.fillRect(2 + eyeOffX, -36, 4, 1.5);
+        } else {
+          ctx.beginPath();
+          ctx.arc(-4.5 + eyeOffX, -35.5, 2.2, 0, Math.PI * 2);
+          ctx.arc(4.5 + eyeOffX, -35.5, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(-5.1 + eyeOffX, -36.3, 0.8, 0, Math.PI * 2);
+          ctx.arc(3.9 + eyeOffX, -36.3, 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Subtle rosy cheeks
+        ctx.fillStyle = 'rgba(242, 130, 128, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(-8.5 + eyeOffX, -32.2, 2.4, 1.4, 0, 0, Math.PI * 2);
+        ctx.ellipse(8.5 + eyeOffX, -32.2, 2.4, 1.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Cozy red scarf collar
+      ctx.fillStyle = '#DC4E44';
+      roundedRect(ctx, -11, -27, 22, 6, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#621F1A';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.restore();
+    });
+  }
+
+  global.PHSprites = {
+    registerSprite,
+    drawHouse,
+    drawIncubator,
+    drawTree,
+    drawProp,
+    drawFenceSegment,
+    drawPlayer,
+  };
+})(window);
