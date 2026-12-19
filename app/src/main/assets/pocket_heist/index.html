@@ -7,7 +7,7 @@
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
   />
   <meta name="theme-color" content="#1b5e6b" />
-  <title>Pocket Heist — Stage 1 Prototype</title>
+  <title>Pocket Heist — Stage 2 Creature System</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -50,7 +50,7 @@
 
       <div class="brand-chip" aria-hidden="true">
         <span class="brand-title">POCKET HEIST</span>
-        <span class="brand-sub">STAGE 1 • SUNMEADOW ISLE</span>
+        <span class="brand-sub">STAGE 2 • SUNMEADOW ISLE</span>
       </div>
 
       <nav class="hud-actions" aria-label="Game shortcuts">
@@ -127,7 +127,7 @@
               </svg>
             </div>
             <div>
-              <span class="modal-badge">STAGE 1 PROTOTYPE</span>
+              <span class="modal-badge">STAGE 2 PROTOTYPE</span>
               <h2 id="menu-title" class="modal-title">Pocket Heist Menu</h2>
               <p class="modal-subtitle">World exploration &amp; display options</p>
             </div>
@@ -150,7 +150,7 @@
         <div class="controls-note">
           <strong>Desktop:</strong> WASD or Arrow keys to move • E or Space to interact • Esc to close.<br />
           <strong>Mobile:</strong> Drag the left joystick to walk • Tap the glowing right button (or the floating label) to inspect nearby landmarks.<br />
-          <strong>Stage 1 Scope:</strong> World exploration prototype only. Creature battles, hatching, raids, economy, and multiplayer come in later stages.
+          <strong>Stage 2 Scope:</strong> World exploration + 3 wild sanctuary creatures (Fernpip, Bramblefox, Tempestlynx). Hatching, collecting, battles, raids, and economy are not unlocked yet.
         </div>
       </div>
     </div>
@@ -159,6 +159,7 @@
   <!-- Modular game scripts loaded in clean dependency order (works on file:// and http://) -->
   <script src="js/config.js"></script>
   <script src="js/world.js"></script>
+  <script src="js/creatures.js"></script>
   <script src="js/player.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/sprites.js"></script>

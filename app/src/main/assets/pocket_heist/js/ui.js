@@ -17,6 +17,16 @@
     soundOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>`,
   };
 
+  function creatureSvg(id) {
+    if (id === 'fernpip') {
+      return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_fp" cx="38%" cy="30%" r="70%"><stop offset="0%" stop-color="#EEFFAD"/><stop offset="60%" stop-color="#8FD150"/><stop offset="100%" stop-color="#4B963B"/></radialGradient></defs><g transform="translate(44,44)"><g fill="#F07BAE" stroke="#4B1F36" stroke-width="2.2"><ellipse cx="0" cy="-24" rx="9" ry="15"/><ellipse cx="17" cy="-17" rx="9" ry="15" transform="rotate(45 17 -17)"/><ellipse cx="24" cy="0" rx="9" ry="15" transform="rotate(90 24 0)"/><ellipse cx="17" cy="17" rx="9" ry="15" transform="rotate(135 17 17)"/><ellipse cx="0" cy="24" rx="9" ry="15"/><ellipse cx="-17" cy="17" rx="9" ry="15" transform="rotate(-135 -17 17)"/><ellipse cx="-24" cy="0" rx="9" ry="15" transform="rotate(90 -24 0)"/><ellipse cx="-17" cy="-17" rx="9" ry="15" transform="rotate(-45 -17 -17)"/></g><ellipse cx="-5" cy="-26" rx="9" ry="5" transform="rotate(-24 -5 -26)" fill="#6DC44A" stroke="#243C1B" stroke-width="2.4"/><circle cx="0" cy="0" r="21" fill="url(#cp_fp)" stroke="#243C1B" stroke-width="3"/><circle cx="-7" cy="-2" r="4" fill="#231D19"/><circle cx="8" cy="-2" r="4" fill="#231D19"/><circle cx="-8.2" cy="-3.5" r="1.4" fill="#FFF"/><circle cx="6.8" cy="-3.5" r="1.4" fill="#FFF"/><ellipse cx="-12" cy="5" rx="4" ry="2.4" fill="rgba(242,118,152,0.5)"/><ellipse cx="13" cy="5" rx="4" ry="2.4" fill="rgba(242,118,152,0.5)"/><path d="M-4 6Q1 11 6 6" fill="none" stroke="#2D3A1F" stroke-width="2.4" stroke-linecap="round"/></g></svg>`;
+    }
+    if (id === 'bramblefox') {
+      return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_bf" cx="40%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFCA72"/><stop offset="60%" stop-color="#EF723C"/><stop offset="100%" stop-color="#B13B22"/></radialGradient></defs><g transform="translate(44,48)"><path d="M-19-8L-26-34L-4-16Z" fill="#D9562F" stroke="#331A12" stroke-width="2.6"/><path d="M-26-34L-21-22L-13-22Z" fill="#FFE070"/><path d="M19-8L26-34L4-16Z" fill="#D9562F" stroke="#331A12" stroke-width="2.6"/><path d="M26-34L21-22L13-22Z" fill="#FFE070"/><path d="M-4-20L-9-38M-7-29L-1-34M4-20L9-38M7-29L1-34" stroke="#E5AE58" stroke-width="3" stroke-linecap="round"/><path d="M-22 10Q0 30 22 10L16 20Q0 34-16 20Z" fill="#FFF2D6" stroke="#4B2A1A" stroke-width="2.4"/><ellipse cx="0" cy="-1" rx="22" ry="18" fill="url(#cp_bf)" stroke="#331A12" stroke-width="3"/><ellipse cx="0" cy="8" rx="13" ry="8.5" fill="#FFF2D6"/><circle cx="0" cy="6" r="4" fill="#2B1B14"/><circle cx="-9" cy="-4" r="4.4" fill="#2B1A12"/><circle cx="9" cy="-4" r="4.4" fill="#2B1A12"/><circle cx="-9" cy="-3.5" r="2.2" fill="#FFE46B"/><circle cx="9" cy="-3.5" r="2.2" fill="#FFE46B"/><circle cx="-10.2" cy="-5.2" r="1.2" fill="#FFF"/><circle cx="7.8" cy="-5.2" r="1.2" fill="#FFF"/></g></svg>`;
+    }
+    return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_tl" cx="38%" cy="28%" r="70%"><stop offset="0%" stop-color="#D2D7FF"/><stop offset="55%" stop-color="#807BE8"/><stop offset="100%" stop-color="#443E94"/></radialGradient></defs><g transform="translate(44,48)"><path d="M-24 6L-32 22L-14 24L0 18L14 24L32 22L24 6Z" fill="#4B459E" stroke="#1E1B44" stroke-width="2.6"/><path d="M-20-8L-25-35L-4-16Z" fill="#6E68D8" stroke="#221E4D" stroke-width="2.6"/><path d="M-25-35L-21-22L-13-22Z" fill="#7DF0FF"/><path d="M20-8L25-35L4-16Z" fill="#6E68D8" stroke="#221E4D" stroke-width="2.6"/><path d="M25-35L21-22L13-22Z" fill="#7DF0FF"/><path d="M0-28L5-18L0-12L-5-18Z" fill="#8CF3FF" stroke="#223070" stroke-width="1.8"/><ellipse cx="0" cy="0" rx="23" ry="18.5" fill="url(#cp_tl)" stroke="#221E4D" stroke-width="3"/><ellipse cx="0" cy="8" rx="13" ry="7.8" fill="#E8EDFF"/><circle cx="0" cy="5.5" r="3.6" fill="#332C5E"/><ellipse cx="-9.5" cy="-3.5" rx="4.8" ry="3.8" transform="rotate(-10 -9.5 -3.5)" fill="#1D223C"/><ellipse cx="9.5" cy="-3.5" rx="4.8" ry="3.8" transform="rotate(10 9.5 -3.5)" fill="#1D223C"/><circle cx="-9.5" cy="-3.2" r="2.2" fill="#7AF3FF"/><circle cx="9.5" cy="-3.2" r="2.2" fill="#7AF3FF"/><circle cx="-10.8" cy="-4.8" r="1.1" fill="#FFF"/><circle cx="8.2" cy="-4.8" r="1.1" fill="#FFF"/></g></svg>`;
+  }
+
   function eggSvg(tint) {
     if (tint === 'emerald') {
       return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg1" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#D7FFB4"/><stop offset="55%" stop-color="#45BE77"/><stop offset="100%" stop-color="#1B6D47"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg1)" stroke="#243025" stroke-width="3"/><path d="M12 30Q24 20 36 32M13 40Q24 32 35 42" fill="none" stroke="#F8E28A" stroke-width="3" stroke-linecap="round"/><ellipse cx="17" cy="18" rx="4" ry="8" transform="rotate(14 17 18)" fill="rgba(255,255,255,0.42)"/></svg>`;
@@ -61,7 +71,7 @@
     let activeModal = null; // 'inspect' | 'menu' | null
     let toastTimer = null;
 
-    // Seed static Stage 1 HUD values
+    // Seed static HUD values
     hudName.textContent = config.HUD_INITIAL.playerName;
     hudLevel.textContent = `LV ${config.HUD_INITIAL.level}`;
     hudXp.style.width = `${config.HUD_INITIAL.xpPercent}%`;
@@ -106,6 +116,41 @@
       if (!target) return;
       activeModal = 'inspect';
       menuBackdrop.classList.remove('open');
+
+      if (target.isCreature) {
+        modalBadge.textContent = `${target.rarity.toUpperCase()} • CREATURE`;
+        modalBadge.className = `modal-badge rarity-${target.rarityKey}`;
+        modalIcon.innerHTML = creatureSvg(target.id);
+        modalIcon.className = `modal-icon-box portrait-${target.rarityKey}`;
+        modalTitle.textContent = target.name;
+        modalSubtitle.textContent = target.species;
+
+        let html = `
+          <div class="creature-hero hero-${target.rarityKey}">
+            ${creatureSvg(target.id)}
+            <div class="creature-hero-meta">
+              <span class="rarity-pill pill-${target.rarityKey}">${target.rarity.toUpperCase()}</span>
+              <div class="creature-personality">${target.personality}</div>
+              <div class="creature-habitat">${target.habitat}</div>
+            </div>
+          </div>
+          <p class="modal-desc">${target.description}</p>`;
+        if (target.details && target.details.length > 0) {
+          html += `<div class="detail-list">`;
+          target.details.forEach((d) => {
+            html += `<div class="detail-row"><span>${d.label}</span><strong>${d.value}</strong></div>`;
+          });
+          html += `</div>`;
+        }
+        modalBody.innerHTML = html;
+        if (target.rarityKey === 'epic' || target.rarityKey === 'rare') audio.playEggChime();
+        else audio.playInteract();
+        modalBackdrop.classList.add('open');
+        return;
+      }
+
+      modalBadge.className = 'modal-badge';
+      modalIcon.className = 'modal-icon-box';
       modalBadge.textContent = target.badge || 'DISCOVERY';
       modalIcon.innerHTML = ICON_SVGS[target.icon] || ICON_SVGS.sign;
       modalTitle.textContent = target.title;

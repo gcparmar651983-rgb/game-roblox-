@@ -11,8 +11,9 @@
   const audio = global.PHAudio;
 
   const canvas = document.getElementById('game-canvas');
-  const player = global.PHPlayer.createPlayer(config, world);
-  const renderer = global.PHRenderer.createRenderer(canvas, config, world, sprites);
+  const creatures = global.PHCreatures.createCreatures(world);
+  const player = global.PHPlayer.createPlayer(config, world, creatures);
+  const renderer = global.PHRenderer.createRenderer(canvas, config, world, sprites, creatures);
 
   let ui;
   let input;
@@ -56,7 +57,7 @@
     onFirstMove: () => ui.hideMoveHint(),
   });
 
-  // Allow tapping directly on either the nearby object or its floating prompt badge
+  // Allow tapping directly on either the nearby object/creature or its floating prompt badge
   canvas.addEventListener('pointerdown', (e) => {
     if (ui.isModalOpen() || !player.nearestInteractable) return;
     const rect = canvas.getBoundingClientRect();
@@ -67,7 +68,8 @@
     const wy = (sy - cam.viewH / 2) / cam.zoom + cam.y;
     const target = player.nearestInteractable;
     const promptY = renderer.getPromptY(target);
-    const nearBody = Math.hypot(wx - target.x, wy - (target.y - 48)) < 96;
+    const bodyOffset = target.isCreature ? 22 : 48;
+    const nearBody = Math.hypot(wx - target.x, wy - (target.y - bodyOffset)) < (target.isCreature ? 56 : 96);
     const nearPrompt = Math.abs(wx - target.x) < 92 && Math.abs(wy - promptY) < 34;
     if (nearBody || nearPrompt) {
       triggerInteract();
@@ -101,6 +103,7 @@
     elapsed += dt;
 
     const frozen = ui.isModalOpen();
+    creatures.update(dt, player, frozen);
     player.update(dt, input.getVector(), frozen);
 
     const nearbyId = player.nearestInteractable ? player.nearestInteractable.id : null;

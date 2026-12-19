@@ -28,7 +28,7 @@
     c.closePath();
   }
 
-  function createRenderer(canvas, config, world, sprites) {
+  function createRenderer(canvas, config, world, sprites, creatures) {
     const ctx = canvas.getContext('2d', { alpha: false });
     const palette = config.PALETTE;
 
@@ -49,10 +49,11 @@
       dpr: 1,
     };
 
-    // Ambient particles: pollen motes, crystal sparkles, chimney smoke, footstep dust
+    // Ambient particles: pollen motes, crystal sparkles, chimney smoke, footstep dust, creature aura
     const motes = [];
     const smoke = [];
     const dust = [];
+    const creatureMotes = [];
     const mist = [];
     let smokeTimer = 0;
 
@@ -655,10 +656,40 @@
         ctx.arc(mx, my, m.r, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      // Creature ambient aura motes (leaves, embers, electric sparks; capped)
+      if (creatures) {
+        const cList = creatures.getAll();
+        for (let i = 0; i < cList.length; i++) {
+          const q = cList[i].moteQueue;
+          while (q.length > 0) {
+            const cm = q.shift();
+            if (creatureMotes.length >= 24) creatureMotes.shift();
+            creatureMotes.push({ ...cm, life: 1.15, maxLife: 1.15 });
+          }
+        }
+      }
+      for (let i = creatureMotes.length - 1; i >= 0; i--) {
+        const cm = creatureMotes[i];
+        cm.life -= dt;
+        if (cm.life <= 0) {
+          creatureMotes.splice(i, 1);
+          continue;
+        }
+        cm.x += cm.vx * dt;
+        cm.y += cm.vy * dt;
+        ctx.globalAlpha = Math.max(0, cm.life / cm.maxLife);
+        ctx.fillStyle = cm.color;
+        ctx.beginPath();
+        ctx.arc(cm.x, cm.y, cm.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
 
     // ---------- FLOATING PROXIMITY INDICATOR ON WORLD ----------
     function getPromptY(target) {
+      if (target.promptOffsetY) return target.y - target.promptOffsetY;
       if (target.id === 'house_door') return target.y - 148;
       if (target.id === 'egg_incubator') return target.y - 178;
       return target.y - 68;
@@ -769,6 +800,9 @@
       frameState.nearestId = nearestId;
       frameState.player = player;
       playerDrawEntry.y = player.y + 4;
+      for (let i = 0; i < creatureDrawEntries.length; i++) {
+        creatureDrawEntries[i].entry.y = creatureDrawEntries[i].ref.y + 2;
+      }
 
       drawList.sort((a, b) => a.y - b.y);
       for (let i = 0; i < drawList.length; i++) {
@@ -837,6 +871,17 @@
         draw: (c, st) => sprites.drawProp(c, item, st.time, st.nearestId === item.id),
       });
     });
+    const creatureDrawEntries = [];
+    if (creatures) {
+      creatures.getAll().forEach((c) => {
+        const entry = {
+          y: c.y + 2,
+          draw: (ctx2, st) => sprites.drawCreature(ctx2, c, st.time, st.nearestId === c.id),
+        };
+        creatureDrawEntries.push({ ref: c, entry });
+        drawList.push(entry);
+      });
+    }
     const playerDrawEntry = {
       y: config.PLAYER.START_Y + 4,
       draw: (c, st) => sprites.drawPlayer(c, st.player, st.time),

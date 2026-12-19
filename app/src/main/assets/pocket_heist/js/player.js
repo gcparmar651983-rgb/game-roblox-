@@ -6,7 +6,7 @@
 (function (global) {
   'use strict';
 
-  function createPlayer(config, world) {
+  function createPlayer(config, world, creatures) {
     const pCfg = config.PLAYER;
     return {
       x: pCfg.START_X,
@@ -93,13 +93,14 @@
         }
 
         // Integrate and resolve collisions cleanly (allows smooth wall sliding)
-        const nextPos = world.resolveCollisions(
-          this.x + this.vx * dt,
-          this.y + this.vy * dt,
-          this.radius,
-          this.x,
-          this.y
-        );
+        let targetX = this.x + this.vx * dt;
+        let targetY = this.y + this.vy * dt;
+        if (creatures) {
+          const sep = creatures.resolvePlayerSeparation(targetX, targetY, this.radius);
+          targetX = sep.x;
+          targetY = sep.y;
+        }
+        const nextPos = world.resolveCollisions(targetX, targetY, this.radius, this.x, this.y);
         this.x = nextPos.x;
         this.y = nextPos.y;
 
@@ -117,6 +118,18 @@
           if (d <= triggerR && d < bestDist) {
             bestDist = d;
             closest = t;
+          }
+        }
+        if (creatures) {
+          const cList = creatures.getAll();
+          for (let i = 0; i < cList.length; i++) {
+            const c = cList[i];
+            const d = Math.hypot(this.x - c.x, this.y - c.y);
+            const triggerR = c.interactRadius || pCfg.INTERACT_RADIUS;
+            if (d <= triggerR && d < bestDist) {
+              bestDist = d;
+              closest = c;
+            }
           }
         }
         this.nearestInteractable = closest;

@@ -1201,6 +1201,594 @@
     });
   }
 
+  // ---------- STAGE 2 CREATURES (ORIGINAL DESIGNS) ----------
+  function drawFernpip(ctx, c, time, highlighted) {
+    const dir = c.facingX < -0.1 ? -1 : 1;
+    const hop = c.moving ? Math.abs(Math.sin(c.animPhase)) * 6.5 : 0;
+    const breathe = Math.sin(time * 2.8 + 0.3) * 0.045;
+    const tilt = c.greeted ? Math.sin(time * 4.2) * 0.08 : c.moving ? Math.sin(c.animPhase) * 0.06 : Math.sin(time * 1.9) * 0.03;
+
+    ctx.save();
+    ctx.translate(c.x, c.y);
+
+    // Contact shadow
+    ctx.fillStyle = 'rgba(24, 42, 20, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 18 - hop * 0.5, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (highlighted) {
+      ctx.strokeStyle = 'rgba(182, 255, 138, 0.92)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 25, 11, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.translate(0, -hop);
+    ctx.rotate(tilt);
+    ctx.scale(dir * (1 + breathe * 0.7), 1 - breathe * 0.5);
+
+    // Stubby emerald feet
+    const step = c.moving ? Math.sin(c.animPhase) * 3.5 : 0;
+    ctx.fillStyle = '#4B9A40';
+    ctx.strokeStyle = '#213B1C';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(-6, -1 + step, 5.2, 3.8, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(6, -1 - step, 5.2, 3.8, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Plump sproutling body
+    const bodyGrad = ctx.createRadialGradient(-4, -14, 2, 0, -10, 16);
+    bodyGrad.addColorStop(0, '#DFF593');
+    bodyGrad.addColorStop(0.65, '#89CA4E');
+    bodyGrad.addColorStop(1, '#4E993C');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -10, 12.5, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cream belly patch
+    ctx.fillStyle = '#F5F4BF';
+    ctx.beginPath();
+    ctx.ellipse(2, -7, 7, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tiny waving leaf arms
+    const armWave = c.greeted ? Math.sin(time * 9) * 0.35 : Math.sin(time * 2.5) * 0.12;
+    ctx.save();
+    ctx.translate(10, -12);
+    ctx.rotate(-0.4 + armWave);
+    ctx.fillStyle = '#68B848';
+    ctx.beginPath();
+    ctx.ellipse(4, 0, 5.5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Oversized radial pink-and-cream petal collar (distinctive silhouette!)
+    const petalFlutter = Math.sin(time * 3.1) * 0.04;
+    ctx.save();
+    ctx.translate(0, -22);
+    ctx.rotate(petalFlutter);
+    const petalCount = 8;
+    for (let i = 0; i < petalCount; i++) {
+      const a = (i / petalCount) * Math.PI * 2;
+      ctx.save();
+      ctx.rotate(a);
+      const pGrad = ctx.createLinearGradient(0, -6, 0, -22);
+      pGrad.addColorStop(0, '#FCE4EC');
+      pGrad.addColorStop(0.55, '#F07BAE');
+      pGrad.addColorStop(1, '#C94B87');
+      ctx.fillStyle = pGrad;
+      ctx.strokeStyle = '#4B1F36';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -5);
+      ctx.quadraticCurveTo(8, -14, 0, -22);
+      ctx.quadraticCurveTo(-8, -14, 0, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Round sunlit lime head centered inside flower collar
+    const hGrad = ctx.createRadialGradient(-4, -27, 2, 0, -22, 14);
+    hGrad.addColorStop(0, '#E8FC9E');
+    hGrad.addColorStop(0.65, '#9BD456');
+    hGrad.addColorStop(1, '#589E3E');
+    ctx.fillStyle = hGrad;
+    ctx.strokeStyle = '#243C1B';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.ellipse(0, -22, 12.2, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bouncing crown leaf sprout
+    ctx.fillStyle = '#6DC44A';
+    ctx.beginPath();
+    ctx.ellipse(-3, -35, 5, 2.8, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cheerful blinking eyes & rosy cheeks
+    const blinking = Math.sin(time * 0.9 + 1.2) > 0.975;
+    if (blinking) {
+      ctx.strokeStyle = '#23201B';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-4, -22);
+      ctx.lineTo(0, -22);
+      ctx.moveTo(4, -22);
+      ctx.lineTo(8, -22);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#231D19';
+      ctx.beginPath();
+      ctx.arc(-2, -22, 2.5, 0, Math.PI * 2);
+      ctx.arc(6.5, -22, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(-2.8, -22.9, 0.95, 0, Math.PI * 2);
+      ctx.arc(5.7, -22.9, 0.95, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(242, 118, 152, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(-6, -18.5, 2.6, 1.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(9.2, -18.5, 2.4, 1.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Happy tiny smile
+    ctx.strokeStyle = '#2D3A1F';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(2.4, -18.8, 3, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBramblefox(ctx, c, time, highlighted) {
+    const dir = c.facingX < -0.1 ? -1 : 1;
+    const bounce = c.moving ? Math.abs(Math.sin(c.animPhase)) * 3.8 : Math.sin(time * 2.6 + 1.1) * 1.1;
+    const stride = c.moving ? Math.sin(c.animPhase) * 5.2 : 0;
+    const tailWave = Math.sin(time * (c.greeted ? 6.5 : 3.2)) * 5.5;
+
+    ctx.save();
+    ctx.translate(c.x, c.y);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(24, 42, 20, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 24, 9.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (highlighted) {
+      ctx.strokeStyle = 'rgba(255, 212, 118, 0.94)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 30, 13, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.translate(0, -bounce);
+    ctx.scale(dir, 1);
+
+    // Plush fiery sweeping tail with glowing amber tip
+    ctx.save();
+    ctx.translate(-14, -14);
+    const tailGrad = ctx.createLinearGradient(0, 0, -24, -22 + tailWave);
+    tailGrad.addColorStop(0, '#B94225');
+    tailGrad.addColorStop(0.55, '#F27D3D');
+    tailGrad.addColorStop(1, '#FFE478');
+    ctx.fillStyle = tailGrad;
+    ctx.strokeStyle = '#381C13';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(0, 2);
+    ctx.quadraticCurveTo(-18, 4 + tailWave * 0.4, -25, -14 + tailWave);
+    ctx.quadraticCurveTo(-28, -28 + tailWave, -15, -24 + tailWave * 0.8);
+    ctx.quadraticCurveTo(-8, -10, 4, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Back legs
+    ctx.fillStyle = '#3F271E';
+    ctx.strokeStyle = '#24140F';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-13 - stride * 0.6, -12, 6, 13, 3) : ctx.rect(-13 - stride * 0.6, -12, 6, 13);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(7 + stride * 0.6, -12, 6, 13, 3) : ctx.rect(7 + stride * 0.6, -12, 6, 13);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sleek coral-orange vulpine torso
+    const tGrad = ctx.createLinearGradient(-16, -24, 18, -8);
+    tGrad.addColorStop(0, '#C94C29');
+    tGrad.addColorStop(0.55, '#F0753F');
+    tGrad.addColorStop(1, '#FFAC54');
+    ctx.fillStyle = tGrad;
+    ctx.strokeStyle = '#341A12';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.ellipse(0, -14, 16.5, 9.5, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Front legs
+    ctx.fillStyle = '#4B2F23';
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-9 + stride * 0.6, -10, 6, 12, 3) : ctx.rect(-9 + stride * 0.6, -10, 6, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(9 - stride * 0.6, -10, 6, 12, 3) : ctx.rect(9 - stride * 0.6, -10, 6, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Fluffy cream chest ruff collar
+    ctx.fillStyle = '#FFF1D2';
+    ctx.strokeStyle = '#4B2A1A';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(4, -22);
+    ctx.lineTo(15, -24);
+    ctx.lineTo(19, -14);
+    ctx.lineTo(13, -7);
+    ctx.lineTo(5, -11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Head with subtle alert tilt
+    const headTilt = c.greeted ? Math.sin(time * 4.5) * 0.08 : 0;
+    ctx.save();
+    ctx.translate(12, -26);
+    ctx.rotate(headTilt);
+
+    // Swept-back twin antlered ears with amber glow tips
+    const drawEar = (ox, oy, ang) => {
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(ang);
+      ctx.fillStyle = '#D65630';
+      ctx.strokeStyle = '#331A12';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(-4, 2);
+      ctx.lineTo(-2, -16);
+      ctx.lineTo(5, -3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFD25E';
+      ctx.beginPath();
+      ctx.moveTo(-2, -16);
+      ctx.lineTo(1, -10);
+      ctx.lineTo(-3, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+    drawEar(-5, -6, -0.45);
+    // Tiny warm branching twig-antler crest
+    ctx.strokeStyle = '#E5AE58';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-1, -10);
+    ctx.lineTo(-3, -22);
+    ctx.moveTo(-2, -16);
+    ctx.lineTo(3, -19);
+    ctx.stroke();
+
+    // Fox head oval + cream cheek tufts
+    const hGrad = ctx.createRadialGradient(-2, -5, 2, 0, -2, 14);
+    hGrad.addColorStop(0, '#FFB55E');
+    hGrad.addColorStop(0.65, '#EC6E3A');
+    hGrad.addColorStop(1, '#B84224');
+    ctx.fillStyle = hGrad;
+    ctx.strokeStyle = '#341A12';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, 11.5, 9.2, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cream cheek blaze & muzzle
+    ctx.fillStyle = '#FFF2D6';
+    ctx.beginPath();
+    ctx.ellipse(6, 2, 6.5, 4.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2B1B14';
+    ctx.beginPath();
+    ctx.arc(11.5, 1, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Front ear
+    drawEar(-1, -7, -0.2);
+
+    // Bright amber expressive eye
+    const blink = Math.sin(time * 0.8 + 2.4) > 0.975;
+    if (blink) {
+      ctx.strokeStyle = '#2B1B14';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(2, -2);
+      ctx.lineTo(6, -2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#2B1A12';
+      ctx.beginPath();
+      ctx.arc(4.2, -2.5, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFE46B';
+      ctx.beginPath();
+      ctx.arc(4.2, -2.3, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(3.5, -3.5, 0.95, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawTempestlynx(ctx, c, time, highlighted) {
+    const dir = c.facingX < -0.1 ? -1 : 1;
+    const prowl = c.moving ? Math.abs(Math.sin(c.animPhase)) * 3.2 : Math.sin(time * 2.1 + 0.6) * 1.2;
+    const stride = c.moving ? Math.sin(c.animPhase) * 6 : 0;
+    const tailSweep = Math.sin(time * 2.4) * 6.5;
+    const pulse = 0.55 + 0.45 * Math.sin(time * 3.4);
+
+    ctx.save();
+    ctx.translate(c.x, c.y);
+
+    // Grounded shadow
+    ctx.fillStyle = 'rgba(22, 34, 30, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 32, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (highlighted) {
+      ctx.strokeStyle = 'rgba(116, 232, 255, 0.94)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 38, 15.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.translate(0, -prowl);
+    ctx.scale(dir, 1);
+
+    // Sweeping royal tail ending in luminous cyan crystal tuft
+    ctx.save();
+    ctx.translate(-22, -20);
+    ctx.strokeStyle = '#332C6E';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.bezierCurveTo(-18, 2, -32, -16 + tailSweep * 0.5, -24, -30 + tailSweep);
+    ctx.stroke();
+    ctx.strokeStyle = '#7E79EA';
+    ctx.lineWidth = 5.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.bezierCurveTo(-18, 2, -32, -16 + tailSweep * 0.5, -24, -30 + tailSweep);
+    ctx.stroke();
+
+    // Glowing tail crystal bulb
+    const tx = -24;
+    const ty = -30 + tailSweep;
+    const tGlow = ctx.createRadialGradient(tx, ty, 2, tx, ty, 16);
+    tGlow.addColorStop(0, `rgba(118, 240, 255, ${0.75 * pulse})`);
+    tGlow.addColorStop(1, 'rgba(70, 160, 255, 0)');
+    ctx.fillStyle = tGlow;
+    ctx.beginPath();
+    ctx.arc(tx, ty, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#9CF3FF';
+    ctx.strokeStyle = '#2A3A82';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - 7);
+    ctx.lineTo(tx + 5.5, ty);
+    ctx.lineTo(tx, ty + 6);
+    ctx.lineTo(tx - 5.5, ty);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Back broad paws & muscular legs
+    ctx.fillStyle = '#534EAB';
+    ctx.strokeStyle = '#23204F';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-20 - stride * 0.6, -18, 8.5, 20, 4) : ctx.rect(-20 - stride * 0.6, -18, 8.5, 20);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(10 + stride * 0.6, -18, 8.5, 20, 4) : ctx.rect(10 + stride * 0.6, -18, 8.5, 20);
+    ctx.fill();
+    ctx.stroke();
+
+    // Elongated sleek storm-feline body
+    const bGrad = ctx.createLinearGradient(-24, -30, 24, -10);
+    bGrad.addColorStop(0, '#5B56BA');
+    bGrad.addColorStop(0.55, '#8A87F0');
+    bGrad.addColorStop(1, '#BCC4FF');
+    ctx.fillStyle = bGrad;
+    ctx.strokeStyle = '#242052';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, -21, 24, 12.5, -0.04, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Frost-lavender underside highlight
+    ctx.fillStyle = 'rgba(228, 234, 255, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(2, -13, 16, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Front legs with frost-white paw pads
+    ctx.fillStyle = '#6D6AD1';
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-13 + stride * 0.6, -15, 8.5, 18, 4) : ctx.rect(-13 + stride * 0.6, -15, 8.5, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(14 - stride * 0.6, -15, 8.5, 18, 4) : ctx.rect(14 - stride * 0.6, -15, 8.5, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#E8EDFF';
+    ctx.beginPath();
+    ctx.ellipse(18.5 - stride * 0.6, 2, 5.5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Layered regal indigo storm mane around shoulders
+    ctx.fillStyle = '#4B459E';
+    ctx.strokeStyle = '#1E1B44';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(2, -34);
+    ctx.lineTo(14, -40);
+    ctx.lineTo(24, -30);
+    ctx.lineTo(26, -18);
+    ctx.lineTo(16, -11);
+    ctx.lineTo(8, -16);
+    ctx.lineTo(2, -23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Luminous dorsal shoulder crystal accent
+    ctx.fillStyle = '#79EAFF';
+    ctx.beginPath();
+    ctx.moveTo(-4, -34);
+    ctx.lineTo(2, -41);
+    ctx.lineTo(6, -32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Regal lynx head
+    const headTilt = c.greeted ? 0.06 : Math.sin(time * 1.8) * 0.03;
+    ctx.save();
+    ctx.translate(18, -36);
+    ctx.rotate(headTilt);
+
+    // Sharp lynx-tufted ears with electric cyan tips
+    const drawLynxEar = (ox, oy, ang) => {
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(ang);
+      ctx.fillStyle = '#6E68D8';
+      ctx.strokeStyle = '#221E4D';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-5, 2);
+      ctx.lineTo(-1, -17);
+      ctx.lineTo(6, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#7DF0FF';
+      ctx.beginPath();
+      ctx.moveTo(-1, -17);
+      ctx.lineTo(2, -10);
+      ctx.lineTo(-3, -9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+    drawLynxEar(-6, -6, -0.35);
+
+    const hGrad = ctx.createRadialGradient(-2, -6, 2, 0, -2, 16);
+    hGrad.addColorStop(0, '#C5CBFF');
+    hGrad.addColorStop(0.6, '#7C77E6');
+    hGrad.addColorStop(1, '#484299');
+    ctx.fillStyle = hGrad;
+    ctx.strokeStyle = '#221E4D';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, 13.5, 10.5, 0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Frost-lavender muzzle & whisker cheeks
+    ctx.fillStyle = '#E8EDFF';
+    ctx.beginPath();
+    ctx.ellipse(7, 3, 7, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#332C5E';
+    ctx.beginPath();
+    ctx.arc(12.5, 2, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawLynxEar(-1, -7, -0.15);
+
+    // Glowing teal-gold feline eye
+    const blink = Math.sin(time * 0.72 + 4.1) > 0.978;
+    if (blink) {
+      ctx.strokeStyle = '#1E1B3A';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(2, -2.5);
+      ctx.lineTo(7, -2.5);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#1D223C';
+      ctx.beginPath();
+      ctx.ellipse(5, -2.8, 3.2, 2.6, -0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#7AF3FF';
+      ctx.beginPath();
+      ctx.ellipse(5.2, -2.7, 1.8, 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(4.2, -3.7, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawCreature(ctx, c, time, highlighted) {
+    drawOrFallback(ctx, `creature_${c.id}`, c.x, c.y, 88, 88, () => {
+      if (c.id === 'fernpip') {
+        drawFernpip(ctx, c, time, highlighted);
+      } else if (c.id === 'bramblefox') {
+        drawBramblefox(ctx, c, time, highlighted);
+      } else {
+        drawTempestlynx(ctx, c, time, highlighted);
+      }
+    });
+  }
+
   global.PHSprites = {
     registerSprite,
     drawHouse,
@@ -1209,5 +1797,7 @@
     drawProp,
     drawFenceSegment,
     drawPlayer,
+    drawCreature,
   };
 })(window);
+

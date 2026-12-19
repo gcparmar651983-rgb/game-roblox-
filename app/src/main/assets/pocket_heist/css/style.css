@@ -655,3 +655,106 @@ body {
 .controls-note strong {
   color: var(--wood-dark);
 }
+
+/* ---------- STAGE 2 CREATURE INFO PANEL ---------- */
+.modal-badge.rarity-common {
+  background: linear-gradient(180deg, #52b862, #328541);
+  color: #f6fff4;
+}
+
+.modal-badge.rarity-rare {
+  background: linear-gradient(180deg, #f0a43b, #c26a19);
+  color: #fff9ec;
+}
+
+.modal-badge.rarity-epic {
+  background: linear-gradient(180deg, #7470e6, #423c99);
+  color: #eef4ff;
+}
+
+.modal-icon-box.portrait-common {
+  background: radial-gradient(circle at 35% 30%, #dcf8a4, #4ca650);
+}
+
+.modal-icon-box.portrait-rare {
+  background: radial-gradient(circle at 35% 30%, #ffe6a4, #d96432);
+}
+
+.modal-icon-box.portrait-epic {
+  background: radial-gradient(circle at 35% 30%, #c8e6ff, #4c45a3);
+}
+
+.modal-icon-box .creature-portrait-svg {
+  width: 40px;
+  height: 40px;
+}
+
+.creature-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 2px solid rgba(58, 35, 20, 0.22);
+  margin-bottom: 12px;
+}
+
+.creature-hero.hero-common {
+  background: linear-gradient(135deg, rgba(206, 245, 168, 0.7), rgba(132, 212, 134, 0.42));
+}
+
+.creature-hero.hero-rare {
+  background: linear-gradient(135deg, rgba(255, 234, 176, 0.8), rgba(244, 152, 92, 0.36));
+}
+
+.creature-hero.hero-epic {
+  background: linear-gradient(135deg, rgba(214, 224, 255, 0.8), rgba(124, 120, 232, 0.32));
+}
+
+.creature-hero .creature-portrait-svg {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 5px 8px rgba(30, 24, 18, 0.22));
+}
+
+.creature-hero-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.rarity-pill {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #ffffff;
+}
+
+.rarity-pill.pill-common {
+  background: #379147;
+}
+
+.rarity-pill.pill-rare {
+  background: #cf6e1c;
+}
+
+.rarity-pill.pill-epic {
+  background: #4e46b0;
+}
+
+.creature-personality {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.creature-habitat {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
