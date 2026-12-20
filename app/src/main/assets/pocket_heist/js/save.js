@@ -120,6 +120,40 @@
     };
   }
 
+  function sanitizeArena(rawArena) {
+    const a = rawArena && typeof rawArena === 'object' && !Array.isArray(rawArena) ? rawArena : {};
+    const rawHistory = Array.isArray(a.history) ? a.history : [];
+    const history = [];
+    for (let i = 0; i < rawHistory.length && history.length < 8; i++) {
+      const h = rawHistory[i];
+      if (!h || typeof h !== 'object') continue;
+      const outcome = h.outcome === 'victory' || h.outcome === 'defeat' || h.outcome === 'retreat' ? h.outcome : 'retreat';
+      history.push({
+        mode: h.mode === 'raid' ? 'raid' : 'spar',
+        title: typeof h.title === 'string' ? h.title.slice(0, 40) : 'Match',
+        outcome,
+        trophiesDelta: Math.floor(clampNumber(h.trophiesDelta, 0, 0, 9999)),
+        coins: Math.floor(clampNumber(h.coins, 0, 0, 999999)),
+        at: Math.floor(clampNumber(h.at, 0, 0, Number.MAX_SAFE_INTEGER)),
+      });
+    }
+    return {
+      wins: Math.floor(clampNumber(a.wins, 0, 0, 999999)),
+      losses: Math.floor(clampNumber(a.losses, 0, 0, 999999)),
+      raidsCleared: Math.floor(clampNumber(a.raidsCleared, 0, 0, 999999)),
+      trophies: Math.floor(clampNumber(a.trophies, 0, 0, 999999)),
+      streak: Math.floor(clampNumber(a.streak, 0, 0, 99999)),
+      bestStreak: Math.floor(clampNumber(a.bestStreak, 0, 0, 99999)),
+      selectedFighterId:
+        typeof a.selectedFighterId === 'string' && a.selectedFighterId.length > 0
+          ? a.selectedFighterId
+          : null,
+      clearedRivalIds: sanitizeStringList(a.clearedRivalIds).slice(0, 32),
+      rivalCooldowns: sanitizePetMap(a.rivalCooldowns, Number.MAX_SAFE_INTEGER),
+      history,
+    };
+  }
+
   function buildDefaults(config) {
     const hud = (config && config.HUD_INITIAL) || {};
     return {
@@ -158,6 +192,18 @@
         visitedLandmarks: [],
         lastHuntAt: 0,
       },
+      arena: {
+        wins: 0,
+        losses: 0,
+        raidsCleared: 0,
+        trophies: 0,
+        streak: 0,
+        bestStreak: 0,
+        selectedFighterId: null,
+        clearedRivalIds: [],
+        rivalCooldowns: {},
+        history: [],
+      },
       updatedAt: 0,
     };
   }
@@ -173,6 +219,10 @@
     // Keep activeCompanionId consistent with ownership
     if (sanctuary.activeCompanionId && hatched.indexOf(sanctuary.activeCompanionId) === -1) {
       sanctuary.activeCompanionId = null;
+    }
+    const arena = sanitizeArena(raw.arena);
+    if (arena.selectedFighterId && hatched.indexOf(arena.selectedFighterId) === -1) {
+      arena.selectedFighterId = null;
     }
     return {
       version: SAVE_VERSION,
@@ -191,6 +241,7 @@
       sanctuary,
       economy: sanitizeEconomy(raw.economy),
       living: sanitizeLiving(raw.living),
+      arena,
       updatedAt: clampNumber(raw.updatedAt, 0, 0),
     };
   }
@@ -232,6 +283,18 @@
         lastStreakDate: s.living.lastStreakDate,
         visitedLandmarks: s.living.visitedLandmarks.slice(),
         lastHuntAt: s.living.lastHuntAt,
+      },
+      arena: {
+        wins: s.arena.wins,
+        losses: s.arena.losses,
+        raidsCleared: s.arena.raidsCleared,
+        trophies: s.arena.trophies,
+        streak: s.arena.streak,
+        bestStreak: s.arena.bestStreak,
+        selectedFighterId: s.arena.selectedFighterId,
+        clearedRivalIds: s.arena.clearedRivalIds.slice(),
+        rivalCooldowns: { ...s.arena.rivalCooldowns },
+        history: s.arena.history.map((h) => ({ ...h })),
       },
       updatedAt: s.updatedAt,
     };
@@ -620,6 +683,81 @@
       return count;
     }
 
+    function getArenaStats() {
+      return {
+        wins: state.arena.wins,
+        losses: state.arena.losses,
+        raidsCleared: state.arena.raidsCleared,
+        trophies: state.arena.trophies,
+        streak: state.arena.streak,
+        bestStreak: state.arena.bestStreak,
+        selectedFighterId: state.arena.selectedFighterId,
+        clearedRivalIds: state.arena.clearedRivalIds.slice(),
+        rivalCooldowns: { ...state.arena.rivalCooldowns },
+        history: state.arena.history.map((h) => ({ ...h })),
+      };
+    }
+
+    function getSelectedFighter() {
+      const id = state.arena.selectedFighterId;
+      if (id && state.hatchedCreatures.indexOf(id) === -1) return null;
+      return id;
+    }
+
+    function setSelectedFighter(id) {
+      if (id === null || id === '') {
+        state.arena.selectedFighterId = null;
+        return save();
+      }
+      if (typeof id !== 'string' || state.hatchedCreatures.indexOf(id) === -1) return false;
+      state.arena.selectedFighterId = id;
+      return save();
+    }
+
+    function hasClearedRival(rivalId) {
+      return typeof rivalId === 'string' && state.arena.clearedRivalIds.indexOf(rivalId) !== -1;
+    }
+
+    function getRivalCooldownReadyAt(rivalId) {
+      if (typeof rivalId !== 'string' || !rivalId) return 0;
+      return state.arena.rivalCooldowns[rivalId] || 0;
+    }
+
+    function recordBattleResult(entry) {
+      if (!entry || typeof entry !== 'object') return false;
+      const outcome = entry.outcome === 'victory' || entry.outcome === 'defeat' ? entry.outcome : 'retreat';
+      if (outcome === 'victory') {
+        state.arena.wins = Math.min(999999, state.arena.wins + 1);
+        state.arena.streak = Math.min(99999, state.arena.streak + 1);
+        if (state.arena.streak > state.arena.bestStreak) state.arena.bestStreak = state.arena.streak;
+        state.arena.trophies = Math.min(999999, state.arena.trophies + Math.max(0, Math.floor(clampNumber(entry.trophiesDelta, 0, 0, 9999))));
+        if (entry.mode === 'raid') {
+          state.arena.raidsCleared = Math.min(999999, state.arena.raidsCleared + 1);
+          if (typeof entry.rivalId === 'string' && entry.rivalId && state.arena.clearedRivalIds.indexOf(entry.rivalId) === -1) {
+            state.arena.clearedRivalIds.push(entry.rivalId);
+          }
+          if (typeof entry.rivalId === 'string' && entry.rivalId && entry.cooldownReadyAt > 0) {
+            state.arena.rivalCooldowns[entry.rivalId] = Math.floor(clampNumber(entry.cooldownReadyAt, 0, 0, Number.MAX_SAFE_INTEGER));
+          }
+        }
+      } else if (outcome === 'defeat') {
+        state.arena.losses = Math.min(999999, state.arena.losses + 1);
+        state.arena.streak = 0;
+      } else {
+        state.arena.streak = 0;
+      }
+      state.arena.history.unshift({
+        mode: entry.mode === 'raid' ? 'raid' : 'spar',
+        title: typeof entry.title === 'string' ? entry.title.slice(0, 40) : 'Match',
+        outcome,
+        trophiesDelta: Math.floor(clampNumber(entry.trophiesDelta, 0, 0, 9999)),
+        coins: Math.floor(clampNumber(entry.coins, 0, 0, 999999)),
+        at: Math.floor(clampNumber(entry.at, Date.now(), 0, Number.MAX_SAFE_INTEGER)),
+      });
+      if (state.arena.history.length > 8) state.arena.history.length = 8;
+      return save();
+    }
+
     load();
 
     return {
@@ -668,6 +806,12 @@
       getLastHuntAt,
       setLastHuntAt,
       getClaimableTaskCount,
+      getArenaStats,
+      getSelectedFighter,
+      setSelectedFighter,
+      hasClearedRival,
+      getRivalCooldownReadyAt,
+      recordBattleResult,
     };
   }
 

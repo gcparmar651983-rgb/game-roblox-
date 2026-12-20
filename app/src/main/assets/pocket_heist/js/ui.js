@@ -16,6 +16,7 @@
     soundOn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9 9 0 0 1 0 13.6"/></svg>`,
     soundOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>`,
     sanctuary: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M12 8.5c1.1-1.3 3-.8 3 .8 0 1.4-3 3.2-3 3.2s-3-1.8-3-3.2c0-1.6 1.9-2.1 3-.8Z" fill="currentColor" stroke="none"/></svg>`,
+    arena: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg>`,
   };
 
   const PET_COOLDOWN_MS = 10000;
@@ -110,10 +111,11 @@
     const resetPosBtn = document.getElementById('reset-pos-btn');
     const timeModeBtn = document.getElementById('time-mode-btn');
     const openTasksBtn = document.getElementById('open-tasks-btn');
+    const openArenaBtn = document.getElementById('open-arena-btn');
     const resetSaveBtn = document.getElementById('reset-save-btn');
     const toastEl = document.getElementById('toast');
 
-    let activeModal = null; // 'inspect' | 'menu' | 'sanctuary' | 'shop' | 'house' | 'tasks' | null
+    let activeModal = null; // 'inspect' | 'menu' | 'sanctuary' | 'shop' | 'house' | 'tasks' | 'arena' | null
     let toastTimer = null;
     let eggTickTimer = null;
     let hatchRevealTimer = null;
@@ -127,6 +129,8 @@
 
     const economy = global.PHEconomy || null;
     const panels = global.PHPanels && economy ? global.PHPanels.createPanels(economy, save, audio) : null;
+    const battle = global.PHBattle || null;
+    const battleUI = global.PHBattleUI && battle ? global.PHBattleUI.createBattleUI(battle, economy, save, audio) : null;
 
     function getIncStats() {
       const lv = save && save.getUpgradeLevel ? save.getUpgradeLevel('incubator') : 1;
@@ -145,6 +149,9 @@
       if (hatchRevealTimer) {
         clearTimeout(hatchRevealTimer);
         hatchRevealTimer = null;
+      }
+      if (battleUI && battleUI.stopTimers) {
+        battleUI.stopTimers();
       }
     }
 
@@ -269,13 +276,16 @@
 
     function setNearbyTarget(target, overrideLabel) {
       if (target) {
+        const displayLabel = overrideLabel || target.promptLabel || 'Interact';
         interactBtn.classList.add('ready');
         interactBtn.removeAttribute('disabled');
-        interactLabel.textContent = (overrideLabel || target.promptLabel).toUpperCase();
+        interactLabel.textContent = displayLabel.toUpperCase();
+        interactBtn.setAttribute('aria-label', displayLabel);
       } else {
         interactBtn.classList.remove('ready');
         interactBtn.setAttribute('disabled', 'disabled');
         interactLabel.textContent = 'INTERACT';
+        interactBtn.setAttribute('aria-label', 'Interact with nearby object');
       }
     }
 
@@ -792,6 +802,42 @@
       if (!silent) audio.playInteract();
     }
 
+    function getBattleCtx() {
+      return {
+        creatureSvg,
+        get activeModalType() {
+          return activeModal;
+        },
+        openHatchery: () => {
+          const inc = callbacks.getIncubatorTarget ? callbacks.getIncubatorTarget() : null;
+          if (inc) openInspectModal(inc);
+        },
+        closeModal: () => closeAllModals(false),
+        onTaskEvent: (evtType, amount) => {
+          if (callbacks.onTaskEvent) callbacks.onTaskEvent(evtType, amount);
+        },
+        syncAll: () => {
+          syncHudProfile();
+          syncSanctuaryBadge();
+          syncTimeModeButton();
+        },
+        showToast,
+      };
+    }
+
+    function openArenaModal(silent) {
+      if (!battleUI) return;
+      stopEggTimers();
+      activeIncubatorTarget = null;
+      activeCreatureTarget = null;
+      lastOpenedFromSanctuary = false;
+      activeModal = 'arena';
+      menuBackdrop.classList.remove('open');
+      battleUI.renderHub({ modalBadge, modalIcon, modalTitle, modalSubtitle, modalBody }, getBattleCtx());
+      modalBackdrop.classList.add('open');
+      if (!silent) audio.playInteract();
+    }
+
     function openInspectModal(target) {
       if (!target) return;
       stopEggTimers();
@@ -816,6 +862,12 @@
 
       if (target.id === 'signpost' && panels && panels.renderTaskBoardView) {
         openTasksModal(false);
+        return;
+      }
+
+      if (target.id === 'arena_ring' && battleUI) {
+        if (callbacks.onVisitLandmark) callbacks.onVisitLandmark(target.id);
+        openArenaModal(false);
         return;
       }
 
@@ -974,6 +1026,12 @@
       });
     }
 
+    if (openArenaBtn) {
+      openArenaBtn.addEventListener('click', () => {
+        openArenaModal(false);
+      });
+    }
+
     if (resetSaveBtn) {
       resetSaveBtn.addEventListener('click', () => {
         if (!resetConfirmArmed) {
@@ -996,8 +1054,13 @@
       });
     }
 
-    // Wire delegated Stage 3 egg incubator, Stage 4 Sanctuary & Stage 5 Shop/Upgrade buttons
+    // Wire delegated Stage 3 egg incubator, Stage 4 Sanctuary, Stage 5 Shop/Upgrade & Stage 7 Arena buttons
     modalBody.addEventListener('click', (e) => {
+      const aBtn = e.target && e.target.closest ? e.target.closest('[data-arena-action]') : null;
+      if (aBtn && battleUI) {
+        if (battleUI.handleAction(aBtn, { modalBadge, modalIcon, modalTitle, modalSubtitle, modalBody }, getBattleCtx())) return;
+      }
+
       const pBtn = e.target && e.target.closest ? e.target.closest('[data-panel-action]') : null;
       if (pBtn && panels) {
         if (panels.handleAction(pBtn, getPanelCtx())) return;
@@ -1254,9 +1317,11 @@
       openSanctuaryModal,
       openShopModal,
       openTasksModal,
+      openArenaModal,
       openMenuModal,
       closeAllModals,
       isModalOpen,
+      isBattleActive: () => !!(battleUI && battleUI.isBattleActive && battleUI.isBattleActive()),
       hideMoveHint,
       showToast,
     };

@@ -282,6 +282,7 @@
     { id: 'cottage', name: 'Timberveil Cottage', x: 535, y: 492, desc: 'Home base & upgrades' },
     { id: 'hatchery', name: 'Egg Hatchery', x: 1145, y: 500, desc: 'Incubation station' },
     { id: 'shrine', name: 'Crystal Grove', x: 840, y: 316, desc: 'North shrine & shards' },
+    { id: 'arena', name: 'Sparring Arena', x: 700, y: 428, desc: 'Battles & NPC rival raids' },
     { id: 'waterfall', name: 'Whispering Falls', x: 960, y: 704, desc: 'Pond dock & dew shore' },
   ];
 
@@ -345,6 +346,16 @@
       coins: 60,
       xp: 20,
       bonusResource: 'shards',
+    },
+    {
+      id: 'battle_1',
+      event: 'battle',
+      title: 'Arena Challenger',
+      desc: 'Win 1 spar or NPC rival raid',
+      target: 1,
+      coins: 65,
+      xp: 22,
+      bonusResource: 'clover',
     },
   ];
 

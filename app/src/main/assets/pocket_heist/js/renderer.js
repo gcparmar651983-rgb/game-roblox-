@@ -762,6 +762,77 @@
       ctx.restore();
     }
 
+    // ---------- STAGE 8 ATMOSPHERE POLISH: CLOUD SHADOWS & LANTERN GLOW ----------
+    const LANTERN_GLOW_SPOTS = [
+      { x: 642, y: 492, r: 72 },
+      { x: 1030, y: 492, r: 72 },
+      { x: 785, y: 505, r: 64 },
+      { x: 895, y: 505, r: 64 },
+      { x: 1004, y: 704, r: 74 },
+      { x: 525, y: 472, r: 96 }, // cottage porch window glow
+      { x: 1145, y: 446, r: 102 }, // hatchery sanctuary glow
+    ];
+
+    const CLOUD_SHADOWS = [
+      { base: 0.12, y: 310, rx: 195, ry: 82, speed: 0.0085 },
+      { base: 0.56, y: 590, rx: 230, ry: 96, speed: 0.0065 },
+      { base: 0.88, y: 760, rx: 175, ry: 70, speed: 0.0075 },
+    ];
+
+    function drawPlazaMedallionOverlay() {
+      if (!sprites || typeof sprites.hasSprite !== 'function' || !sprites.hasSprite('plaza_medallion')) return;
+      const pl = world.PLAZA;
+      if (!pl) return;
+      sprites.drawOrFallback(ctx, 'plaza_medallion', pl.cx, pl.cy, 118, 79, null, {
+        anchorY: 0.5,
+        alpha: 0.92,
+      });
+    }
+
+    function drawDriftingCloudShadows(time, mood) {
+      if (mood === 'twilight') return;
+      const alpha = mood === 'golden' ? 0.065 : 0.075;
+      ctx.save();
+      traceIslandPath(ctx, 0);
+      ctx.clip();
+      ctx.fillStyle = mood === 'golden' ? `rgba(68, 38, 28, ${alpha})` : `rgba(24, 54, 46, ${alpha})`;
+      for (let i = 0; i < CLOUD_SHADOWS.length; i++) {
+        const cl = CLOUD_SHADOWS[i];
+        const t = (cl.base + time * cl.speed) % 1;
+        const cx = 120 + t * (config.WORLD_WIDTH - 240);
+        const cy = cl.y + Math.sin(time * 0.25 + i * 2) * 18;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, cl.rx, cl.ry, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawLanternGlowPools(time, mood) {
+      if (mood === 'day') return;
+      const strength = mood === 'twilight' ? 0.42 : 0.22;
+      ctx.save();
+      for (let i = 0; i < LANTERN_GLOW_SPOTS.length; i++) {
+        const spot = LANTERN_GLOW_SPOTS[i];
+        const flicker = 0.9 + 0.1 * Math.sin(time * 4.2 + i * 1.7);
+        const r = spot.r * flicker;
+        const isHatchery = i === LANTERN_GLOW_SPOTS.length - 1;
+        const g = ctx.createRadialGradient(spot.x, spot.y - 16, 4, spot.x, spot.y, r);
+        if (isHatchery) {
+          g.addColorStop(0, `rgba(128, 232, 255, ${strength * 0.92})`);
+          g.addColorStop(1, 'rgba(72, 180, 235, 0)');
+        } else {
+          g.addColorStop(0, `rgba(255, 218, 118, ${strength})`);
+          g.addColorStop(1, 'rgba(255, 162, 64, 0)');
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(spot.x, spot.y - 4, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // ---------- FLOATING PROXIMITY INDICATOR ON WORLD ----------
     function getPromptY(target) {
       if (target.promptOffsetY) return target.y - target.promptOffsetY;
@@ -876,8 +947,9 @@
       // 2. Animated shoreline waves & foam
       drawSeaRipplesAndFoam(time);
 
-      // 3. Cached lush island terrain layer
+      // 3. Cached lush island terrain layer + optional Stage 8 plaza medallion sprite
       ctx.drawImage(terrainCanvas, 0, 0);
+      drawPlazaMedallionOverlay();
 
       // 4. Animated pond, dock, and waterfall
       drawPondAndWaterfall(time);
@@ -906,8 +978,10 @@
       // 7. Particles (dust, smoke, glowing pollen & crystal sparkles)
       updateAndDrawParticles(dt, time, player);
 
-      // 7b. Stage 6 ambient wildlife (butterflies & fireflies)
+      // 7b. Stage 6 ambient wildlife (butterflies & fireflies) & Stage 8 cloud shadows / lantern pools
       const mood = resolveTimeMood(frameState.worldMeta ? frameState.worldMeta.timeMode : 'auto', time);
+      drawDriftingCloudShadows(time, mood);
+      drawLanternGlowPools(time, mood);
       drawAmbientLife(time, mood);
 
       // 8. Floating proximity badge above active interactable
@@ -981,10 +1055,17 @@
       drawList.push({ y: p.y, draw: (c, st) => sprites.drawProp(c, p, st.time, false) });
     });
     world.INTERACTABLES.forEach((item) => {
-      drawList.push({
-        y: item.y,
-        draw: (c, st) => sprites.drawProp(c, item, st.time, st.nearestId === item.id),
-      });
+      if (item.type === 'arena_ring' && sprites.drawArena) {
+        drawList.push({
+          y: item.y - 46,
+          draw: (c, st) => sprites.drawArena(c, item, st.time, st.nearestId === item.id),
+        });
+      } else {
+        drawList.push({
+          y: item.y,
+          draw: (c, st) => sprites.drawProp(c, item, st.time, st.nearestId === item.id),
+        });
+      }
     });
     if (world.FORAGE_NODES && sprites.drawForageNode) {
       world.FORAGE_NODES.forEach((node) => {

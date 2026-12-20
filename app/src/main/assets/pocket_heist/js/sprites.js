@@ -13,15 +13,33 @@
   }
 
   function hasSprite(key) {
-    return !!(spriteRegistry[key] && spriteRegistry[key].complete && spriteRegistry[key].naturalWidth > 0);
+    const entry = spriteRegistry[key];
+    if (!entry) return false;
+    if (typeof entry.naturalWidth === 'number') {
+      return entry.complete !== false && entry.naturalWidth > 0;
+    }
+    return typeof entry.width === 'number' && entry.width > 0 && typeof entry.height === 'number' && entry.height > 0;
   }
 
-  function drawOrFallback(ctx, key, x, y, w, h, fallbackFn) {
+  function getRegisteredKeys() {
+    return Object.keys(spriteRegistry).filter(hasSprite);
+  }
+
+  function drawOrFallback(ctx, key, x, y, w, h, fallbackFn, opts) {
     if (hasSprite(key)) {
-      ctx.drawImage(spriteRegistry[key], x - w / 2, y - h, w, h);
-      return;
+      const anchorY = opts && typeof opts.anchorY === 'number' ? opts.anchorY : 1;
+      const flipX = !!(opts && opts.flipX);
+      const alpha = opts && typeof opts.alpha === 'number' ? opts.alpha : 1;
+      ctx.save();
+      if (alpha < 1) ctx.globalAlpha *= alpha;
+      ctx.translate(x, y);
+      if (flipX) ctx.scale(-1, 1);
+      ctx.drawImage(spriteRegistry[key], -w / 2, -h * anchorY, w, h);
+      ctx.restore();
+      return true;
     }
-    fallbackFn();
+    if (typeof fallbackFn === 'function') fallbackFn();
+    return false;
   }
 
   function roundedRect(ctx, x, y, w, h, r) {
@@ -1262,7 +1280,14 @@
 
   // ---------- PLAYER CHARACTER ("SCOUT") ----------
   function drawPlayer(ctx, p, time) {
-    drawOrFallback(ctx, 'player', p.x, p.y, 64, 72, () => {
+    drawOrFallback(
+      ctx,
+      'player',
+      p.x,
+      p.y,
+      64,
+      72,
+      () => {
       const bob = p.moving
         ? Math.abs(Math.sin(p.walkPhase)) * 5.2
         : Math.sin(time * 3.1) * 1.4;
@@ -1404,7 +1429,7 @@
       ctx.stroke();
 
       ctx.restore();
-    });
+    }, { flipX: p.facingX < -0.15 });
   }
 
   // ---------- STAGE 2 CREATURES (ORIGINAL DESIGNS) ----------
@@ -2000,15 +2025,24 @@
       ctx.restore();
     }
 
-    drawOrFallback(ctx, `creature_${c.id}`, c.x, c.y, 88, 88, () => {
-      if (c.id === 'fernpip') {
-        drawFernpip(ctx, c, time, highlighted);
-      } else if (c.id === 'bramblefox') {
-        drawBramblefox(ctx, c, time, highlighted);
-      } else {
-        drawTempestlynx(ctx, c, time, highlighted);
-      }
-    });
+    drawOrFallback(
+      ctx,
+      `creature_${c.id}`,
+      c.x,
+      c.y,
+      88,
+      88,
+      () => {
+        if (c.id === 'fernpip') {
+          drawFernpip(ctx, c, time, highlighted);
+        } else if (c.id === 'bramblefox') {
+          drawBramblefox(ctx, c, time, highlighted);
+        } else {
+          drawTempestlynx(ctx, c, time, highlighted);
+        }
+      },
+      { flipX: c.facingX < -0.15 }
+    );
 
     if (isOwned || isCompanion) {
       const bob = Math.sin(time * 3.6 + (c.animPhase || 0) * 0.3) * 2.2;
@@ -2285,8 +2319,126 @@
     ctx.restore();
   }
 
+  // ---------- STAGE 7 SPARRING ARENA & RAID ARCH ----------
+  function drawArena(ctx, item, time, highlighted) {
+    const x = item.x;
+    const y = item.y;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 2.8);
+    const sway = Math.sin(time * 2.4) * 3.5;
+
+    ctx.save();
+    // Ground stone ring shadow & base
+    ctx.fillStyle = 'rgba(34, 52, 26, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 72, 42, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Carved outer flagstone rim
+    ctx.fillStyle = '#B8B194';
+    ctx.strokeStyle = highlighted ? '#FFE97A' : '#5E5844';
+    ctx.lineWidth = highlighted ? 3.5 : 2.8;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 68, 39, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner warm sand sparring circle
+    const ringGrad = ctx.createRadialGradient(x, y - 6, 6, x, y, 56);
+    ringGrad.addColorStop(0, '#F0DCA8');
+    ringGrad.addColorStop(0.75, '#D7BA7A');
+    ringGrad.addColorStop(1, '#BC9A58');
+    ctx.fillStyle = ringGrad;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 54, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle painted crimson/gold crossed sparring emblem in center (uses registered crest if present)
+    drawOrFallback(
+      ctx,
+      'arena_crest',
+      x,
+      y,
+      82,
+      46,
+      () => {
+        ctx.strokeStyle = highlighted ? `rgba(235, 98, 62, ${0.72 + pulse * 0.25})` : 'rgba(184, 78, 46, 0.52)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 28, 15, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x - 16, y - 9);
+        ctx.lineTo(x + 16, y + 9);
+        ctx.moveTo(x + 16, y - 9);
+        ctx.lineTo(x - 16, y + 9);
+        ctx.stroke();
+      },
+      { anchorY: 0.5, alpha: highlighted ? 0.96 : 0.78 }
+    );
+
+    // Twin wooden banner posts framing the northern rim
+    const posts = [
+      { px: x - 52, py: y - 16, flip: -1, color: '#D44A3D' },
+      { px: x + 52, py: y - 16, flip: 1, color: '#3A79C6' },
+    ];
+    posts.forEach((p) => {
+      // Post shadow
+      ctx.fillStyle = 'rgba(28, 42, 20, 0.26)';
+      ctx.beginPath();
+      ctx.ellipse(p.px, p.py + 2, 9, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Timber pillar
+      ctx.fillStyle = '#7A4E27';
+      ctx.strokeStyle = '#331E0E';
+      ctx.lineWidth = 2;
+      roundedRect(ctx, p.px - 4.5, p.py - 56, 9, 58, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Fluttering triangular pennant banner
+      ctx.fillStyle = p.color;
+      ctx.strokeStyle = '#2B1B12';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(p.px + p.flip * 3, p.py - 52);
+      ctx.lineTo(p.px + p.flip * (28 + sway * 0.8), p.py - 44 + sway * 0.35);
+      ctx.lineTo(p.px + p.flip * 3, p.py - 32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Gold trim stripe
+      ctx.strokeStyle = '#FFE17A';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(p.px + p.flip * 5, p.py - 43);
+      ctx.lineTo(p.px + p.flip * (18 + sway * 0.45), p.py - 42 + sway * 0.2);
+      ctx.stroke();
+
+      // Warm glowing brazier finial atop each post
+      const glow = ctx.createRadialGradient(p.px, p.py - 59, 1, p.px, p.py - 59, 16 + pulse * 4);
+      glow.addColorStop(0, 'rgba(255, 224, 118, 0.75)');
+      glow.addColorStop(1, 'rgba(255, 148, 48, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(p.px, p.py - 59, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFE680';
+      ctx.beginPath();
+      ctx.arc(p.px, p.py - 59, 4.6 + pulse * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.restore();
+  }
+
   global.PHSprites = {
     registerSprite,
+    hasSprite,
+    getRegisteredKeys,
+    drawOrFallback,
     drawHouse,
     drawIncubator,
     drawTree,
@@ -2296,6 +2448,7 @@
     drawCreature,
     drawForageNode,
     drawDecor,
+    drawArena,
   };
 })(window);
 

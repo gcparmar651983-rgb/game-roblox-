@@ -7,6 +7,8 @@
 
   let ctx = null;
   let muted = false;
+  let lastToneAt = 0;
+  let lastToneFreq = 0;
 
   try {
     muted = localStorage.getItem('ph_muted') === '1';
@@ -16,13 +18,18 @@
 
   function ensureContext() {
     if (muted) return null;
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-    }
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
+    try {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        const p = ctx.resume();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (e) {
+      return null;
     }
     return ctx;
   }
@@ -30,21 +37,29 @@
   function playTone(freqStart, freqEnd, duration, gainPeak, type) {
     const ac = ensureContext();
     if (!ac) return;
-    const now = ac.currentTime;
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freqStart, now);
-    if (freqEnd !== freqStart) {
-      osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+    const nowMs = Date.now();
+    if (nowMs - lastToneAt < 40 && Math.abs(freqStart - lastToneFreq) < 4) return;
+    lastToneAt = nowMs;
+    lastToneFreq = freqStart;
+    try {
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (e) {
+      // Ignore transient WebView audio scheduling errors
     }
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(ac.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
   }
 
   global.PHAudio = {
@@ -119,6 +134,28 @@
     playTravel() {
       playTone(440.0, 659.25, 0.12, 0.055, 'sine');
       setTimeout(() => playTone(880.0, 659.25, 0.14, 0.045, 'triangle'), 70);
+    },
+    playBattleHit() {
+      playTone(220.0, 110.0, 0.09, 0.08, 'triangle');
+      setTimeout(() => playTone(380.0, 260.0, 0.07, 0.04, 'sine'), 35);
+    },
+    playBattleCrit() {
+      playTone(320.0, 150.0, 0.1, 0.085, 'triangle');
+      setTimeout(() => playTone(660.0, 990.0, 0.15, 0.065, 'sine'), 40);
+    },
+    playBattleHeal() {
+      playTone(440.0, 554.37, 0.12, 0.06, 'sine');
+      setTimeout(() => playTone(659.25, 880.0, 0.18, 0.055, 'triangle'), 75);
+    },
+    playVictory() {
+      playTone(523.25, 523.25, 0.12, 0.07, 'triangle');
+      setTimeout(() => playTone(659.25, 659.25, 0.12, 0.07, 'triangle'), 85);
+      setTimeout(() => playTone(783.99, 783.99, 0.14, 0.075, 'triangle'), 170);
+      setTimeout(() => playTone(1046.5, 1318.5, 0.34, 0.08, 'sine'), 255);
+    },
+    playDefeat() {
+      playTone(392.0, 349.23, 0.16, 0.06, 'triangle');
+      setTimeout(() => playTone(329.63, 261.63, 0.24, 0.055, 'sine'), 110);
     },
   };
 })(window);

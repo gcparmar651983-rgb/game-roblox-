@@ -10,6 +10,9 @@
   const world = global.PHWorld;
   const sprites = global.PHSprites;
   const audio = global.PHAudio;
+  if (global.PHArtPack && typeof global.PHArtPack.init === 'function') {
+    global.PHArtPack.init(sprites);
+  }
   const save = global.PHSave.createSave(config);
 
   const canvas = document.getElementById('game-canvas');
@@ -163,6 +166,11 @@
 
   function triggerInteract() {
     if (ui.isModalOpen()) {
+      if (ui.isBattleActive && ui.isBattleActive()) {
+        audio.playClick();
+        ui.showToast('Use Retreat or Esc to leave battle.');
+        return;
+      }
       ui.closeAllModals(false);
       return;
     }

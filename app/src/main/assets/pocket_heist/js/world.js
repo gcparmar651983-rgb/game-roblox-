@@ -161,7 +161,7 @@
         shortKey: 'E',
         radius: 92,
         title: 'Egg Incubation Station',
-        subtitle: 'Sanctuary Hatchery • Stage 3',
+        subtitle: 'Sanctuary Hatchery',
         badge: 'EGG NEST',
         icon: 'incubator',
         description:
@@ -235,7 +235,7 @@
         'Carved oak arrows point across your starting island:\n• West — Timberveil Cottage\n• East — Egg Incubation Station\n• South-East — Whispering Pond & Falls\n• North — Azure Crystal Grove',
       details: [
         { label: 'Island', value: 'Sunmeadow Isle' },
-        { label: 'Prototype', value: 'Stage 2 World' },
+        { label: 'Edition', value: 'Sunmeadow Sanctuary' },
       ],
     },
     {
@@ -296,6 +296,27 @@
       details: [
         { label: 'Water', value: 'Spring-Fed Cascade' },
         { label: 'Breeze', value: 'Mild & Refreshing' },
+      ],
+    },
+    {
+      id: 'arena_ring',
+      type: 'arena_ring',
+      x: 700,
+      y: 415,
+      collider: null,
+      promptLabel: 'Enter Arena',
+      shortKey: 'E',
+      promptOffsetY: 96,
+      radius: 92,
+      title: 'Sunmeadow Arena',
+      subtitle: 'Sparring & NPC Rival Raids',
+      badge: 'ARENA',
+      icon: 'arena',
+      description:
+        'Challenge friendly wild sparring partners or launch solo raids against nearby NPC rival islands to win coins, resources, and Arena Trophies.',
+      details: [
+        { label: 'Mode', value: 'Offline Turn-Based Battles' },
+        { label: 'Bonus', value: 'Bond & Cottage Multipliers' },
       ],
     },
   ];
