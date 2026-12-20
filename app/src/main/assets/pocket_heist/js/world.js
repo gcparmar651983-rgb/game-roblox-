@@ -135,11 +135,11 @@
         shortKey: 'E',
         radius: 88,
         title: 'Timberveil Cottage',
-        subtitle: 'Player Base • Stage 2',
+        subtitle: 'Home Base & Sanctuary Upgrades',
         badge: 'HOME BASE',
         icon: 'house',
         description:
-          'Your cozy hillside retreat overlooking the sanctuary meadow. Warm hearth smoke curls from the stone chimney while mossy roof tiles glint in the sun. Interior rooms and base upgrades arrive in future stages.',
+          'Your cozy hillside retreat overlooking Sunmeadow Isle. Upgrade your cottage to unlock warm visual flourishes and permanent coin bonuses across the island.',
         details: [
           { label: 'Status', value: 'Resting Safely' },
           { label: 'Style', value: 'Timber & Moss Slate' },
@@ -244,18 +244,18 @@
       x: 522,
       y: 742,
       collider: { type: 'circle', x: 522, y: 742, r: 24 },
-      promptLabel: 'Peek Basket',
+      promptLabel: 'Open Shop',
       shortKey: 'E',
-      radius: 78,
-      title: 'Meadow Harvest Basket',
-      subtitle: 'Camp Supply Prop',
-      badge: 'DECORATION',
+      radius: 82,
+      title: 'Meadow Market Basket',
+      subtitle: 'Supplies, Crates & Decor',
+      badge: 'ISLAND SHOP',
       icon: 'basket',
       description:
-        'A woven wicker basket brimming with wild berries, fresh herbs, and dew-chilled water bowls. Economy and foraging systems will come in later stages.',
+        'Trade foraged goods for coins, fill Harvest Crates, craft Sunberry Treats & Hearth Embers, or unlock cozy decor for Sunmeadow Isle.',
       details: [
-        { label: 'Contents', value: 'Wild Berries & Herbs' },
-        { label: 'Condition', value: 'Freshly Picked' },
+        { label: 'Stock', value: 'Treats, Embers & Decor' },
+        { label: 'Orders', value: 'Harvest Crate Active' },
       ],
     },
     {
@@ -453,10 +453,16 @@
     COLLIDERS.push({ type: 'segment', x1: f.x1, y1: f.y1, x2: f.x2, y2: f.y2, r: 8 });
   });
 
+  const FORAGE_NODES =
+    global.PHEconomy && Array.isArray(global.PHEconomy.FORAGE_NODES)
+      ? global.PHEconomy.FORAGE_NODES
+      : [];
+
   // Aggregate all interactive targets for proximity checking
   const INTERACTION_TARGETS = [
     ...BUILDINGS.map((b) => b.interact),
     ...INTERACTABLES,
+    ...FORAGE_NODES,
   ];
 
   // Circle collision resolver against all world obstacles + pond + cliff edge
@@ -589,6 +595,7 @@
     PATH_SEGMENTS,
     BUILDINGS,
     INTERACTABLES,
+    FORAGE_NODES,
     INTERACTION_TARGETS,
     FENCES,
     TREES,

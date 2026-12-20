@@ -108,17 +108,34 @@
     const zoomInBtn = document.getElementById('zoom-in-btn');
     const zoomOutBtn = document.getElementById('zoom-out-btn');
     const resetPosBtn = document.getElementById('reset-pos-btn');
+    const timeModeBtn = document.getElementById('time-mode-btn');
+    const openTasksBtn = document.getElementById('open-tasks-btn');
+    const resetSaveBtn = document.getElementById('reset-save-btn');
     const toastEl = document.getElementById('toast');
 
-    let activeModal = null; // 'inspect' | 'menu' | 'sanctuary' | null
+    let activeModal = null; // 'inspect' | 'menu' | 'sanctuary' | 'shop' | 'house' | 'tasks' | null
     let toastTimer = null;
     let eggTickTimer = null;
     let hatchRevealTimer = null;
+    let resetConfirmTimer = null;
+    let resetConfirmArmed = false;
     let activeIncubatorTarget = null;
     let activeCreatureTarget = null;
     let lastOpenedFromSanctuary = false;
     let sanctuaryFilter = 'all';
     let lastRenderedEggKey = '';
+
+    const economy = global.PHEconomy || null;
+    const panels = global.PHPanels && economy ? global.PHPanels.createPanels(economy, save, audio) : null;
+
+    function getIncStats() {
+      const lv = save && save.getUpgradeLevel ? save.getUpgradeLevel('incubator') : 1;
+      return economy ? economy.getIncubatorStats(lv) : { speedMult: 1.0, warmSeconds: 10, hatchBonusMult: 1.0 };
+    }
+
+    function getEggDurationMs(egg) {
+      return Math.max(4000, Math.round(egg.hatchSeconds * 1000 * getIncStats().speedMult));
+    }
 
     function stopEggTimers() {
       if (eggTickTimer) {
@@ -191,13 +208,36 @@
     function syncSanctuaryBadge() {
       if (!sanctuaryBadge) return;
       const stats = getSanctuaryStats();
-      const alerts = stats.claimable + stats.eggsReady;
+      const taskAlerts =
+        save && save.getClaimableTaskCount && economy && economy.DAILY_TASKS
+          ? save.getClaimableTaskCount(economy.DAILY_TASKS)
+          : 0;
+      const alerts = stats.claimable + stats.eggsReady + taskAlerts;
       if (alerts > 0) {
         sanctuaryBadge.textContent = '!';
         sanctuaryBadge.classList.add('has-alert');
       } else {
         sanctuaryBadge.textContent = `${stats.hatched}/${stats.total}`;
         sanctuaryBadge.classList.remove('has-alert');
+      }
+    }
+
+    function syncTimeModeButton() {
+      if (!timeModeBtn || !save || !save.getTimeMode || !economy) return;
+      const mode = save.getTimeMode();
+      const label = (economy.TIME_MODE_LABELS && economy.TIME_MODE_LABELS[mode]) || 'Auto';
+      timeModeBtn.textContent = `Time: ${label}`;
+    }
+
+    function disarmResetButton() {
+      resetConfirmArmed = false;
+      if (resetConfirmTimer) {
+        clearTimeout(resetConfirmTimer);
+        resetConfirmTimer = null;
+      }
+      if (resetSaveBtn) {
+        resetSaveBtn.textContent = 'Reset Progress';
+        resetSaveBtn.classList.remove('is-confirm');
       }
     }
 
@@ -246,10 +286,14 @@
       const hatchedCount = states.filter((s) => s.status === 'hatched').length;
       const readyCount = states.filter((s) => s.status === 'ready').length;
 
+      const incLv = save && save.getUpgradeLevel ? save.getUpgradeLevel('incubator') : 1;
+      const incStats = getIncStats();
+      const embers = save && save.getResourceCount ? save.getResourceCount('hearth_ember') : 0;
+
       modalBadge.className = readyCount > 0 ? 'modal-badge badge-ready' : 'modal-badge';
       modalIcon.className = 'modal-icon-box';
       modalBadge.textContent =
-        readyCount > 0 ? `${readyCount} EGG${readyCount > 1 ? 'S' : ''} READY!` : `${hatchedCount} / ${target.eggs.length} HATCHED`;
+        readyCount > 0 ? `${readyCount} EGG${readyCount > 1 ? 'S' : ''} READY!` : `${hatchedCount} / ${target.eggs.length} HATCHED • LV ${incLv}`;
       modalIcon.innerHTML = ICON_SVGS[target.icon] || ICON_SVGS.incubator;
       modalTitle.textContent = target.title;
       modalSubtitle.textContent = target.subtitle || '';
@@ -258,6 +302,9 @@
       target.eggs.forEach((egg, idx) => {
         const st = states[idx];
         const status = st.status;
+        const scaledSecs = Math.round(getEggDurationMs(egg) / 1000);
+        const scaledCoins = Math.round(egg.rewardCoins * incStats.hatchBonusMult);
+        const scaledXp = Math.round(egg.rewardXp * incStats.hatchBonusMult);
         if (status === 'hatched') {
           const creature = callbacks.getCreatureById ? callbacks.getCreatureById(egg.speciesId) : null;
           const speciesName = creature ? creature.name : egg.name;
@@ -275,11 +322,11 @@
               <div class="egg-card-art egg-wobble-fast">${eggSvg(egg.tint)}</div>
               <span class="egg-status-pill status-ready">READY!</span>
               <div class="egg-name">${egg.name}</div>
-              <div class="egg-note">+${egg.rewardCoins}g • +${egg.rewardXp}% XP</div>
+              <div class="egg-note">+${scaledCoins}g • +${scaledXp}% XP</div>
               <button class="egg-action-btn btn-hatch" type="button" data-egg-action="hatch" data-egg-id="${egg.id}">Hatch!</button>
             </div>`;
         } else if (status === 'incubating') {
-          const totalMs = Math.max(1000, egg.hatchSeconds * 1000);
+          const totalMs = Math.max(1000, getEggDurationMs(egg));
           const remMs = Math.max(0, st.hatchAt - now);
           const pct = Math.max(0, Math.min(100, ((totalMs - remMs) / totalMs) * 100));
           html += `
@@ -288,13 +335,14 @@
               <span class="egg-status-pill status-incubating" data-egg-timer="${egg.id}">${formatRemaining(remMs)}</span>
               <div class="egg-name">${egg.name}</div>
               <div class="egg-progress"><div class="egg-progress-fill fill-${egg.tint}" data-egg-bar="${egg.id}" style="width:${pct.toFixed(1)}%"></div></div>
-              <button class="egg-action-btn btn-warm" type="button" data-egg-action="warm" data-egg-id="${egg.id}">Warm -10s</button>
+              <button class="egg-action-btn btn-warm" type="button" data-egg-action="warm" data-egg-id="${egg.id}">Warm -${incStats.warmSeconds}s</button>
+              ${embers > 0 ? `<button class="egg-action-btn btn-ember" type="button" data-egg-action="ember" data-egg-id="${egg.id}">Ember -20s (${embers})</button>` : ''}
             </div>`;
         } else {
           html += `
             <div class="egg-card egg-${egg.tint}">
               <div class="egg-card-art">${eggSvg(egg.tint)}</div>
-              <span class="egg-status-pill status-idle">${egg.hatchSeconds}s</span>
+              <span class="egg-status-pill status-idle">${scaledSecs}s</span>
               <div class="egg-name">${egg.name}</div>
               <div class="egg-note">${egg.rarity}</div>
               <button class="egg-action-btn btn-incubate" type="button" data-egg-action="incubate" data-egg-id="${egg.id}">Incubate</button>
@@ -304,8 +352,14 @@
       html += `</div>`;
       html += `<div class="detail-list">
         <div class="detail-row"><span>Sanctuary Progress</span><strong>${hatchedCount} of ${target.eggs.length} Eggs Hatched</strong></div>
-        <div class="detail-row"><span>Nest Tip</span><strong>Tap Warm to speed up incubation</strong></div>
+        <div class="detail-row"><span>Hatchery Speed</span><strong>${incStats.speedMult < 1 ? `${Math.round((1 - incStats.speedMult) * 100)}% Faster (LV ${incLv})` : 'Standard (LV 1)'}</strong></div>
       </div>`;
+      if (panels) {
+        html += `<div class="sanctuary-footer" style="margin-top:10px">
+          <button class="menu-action-btn" type="button" data-panel-action="open-shop" data-tab="upgrades">Upgrade Hatchery</button>
+          <button class="menu-action-btn" type="button" data-sanctuary-action="open-sanctuary">Sanctuary</button>
+        </div>`;
+      }
 
       modalBody.innerHTML = html;
       lastRenderedEggKey = states.map((s) => s.status).join('|');
@@ -325,7 +379,7 @@
             const egg = target.eggs[i];
             const st = getEffectiveEggState(egg, tNow);
             if (st.status === 'incubating') {
-              const totalMs = Math.max(1000, egg.hatchSeconds * 1000);
+              const totalMs = Math.max(1000, getEggDurationMs(egg));
               const remMs = Math.max(0, st.hatchAt - tNow);
               const pct = Math.max(0, Math.min(100, ((totalMs - remMs) / totalMs) * 100));
               const timerEl = modalBody.querySelector(`[data-egg-timer="${egg.id}"]`);
@@ -355,9 +409,12 @@
       if (save) {
         save.setEggState(egg.id, { status: 'hatched', startedAt: 0, hatchAt: Date.now() });
       }
+      const incStats = getIncStats();
+      const hatchCoins = Math.round(egg.rewardCoins * incStats.hatchBonusMult);
+      const hatchXp = Math.round(egg.rewardXp * incStats.hatchBonusMult);
       const reward =
         save && newlyHatched
-          ? save.awardHatchReward(egg.rewardCoins, egg.rewardXp)
+          ? save.awardHatchReward(hatchCoins, hatchXp)
           : { coinsAdded: 0, xpAdded: 0, levelsGained: 0 };
       syncHudProfile();
       syncSanctuaryBadge();
@@ -501,11 +558,26 @@
       if (isOwned) {
         const petLabel = onCooldown ? `Pet ${target.name}` : `Pet (+${PET_REWARD_COINS}g)`;
         const compLabel = isCompanion ? 'Rest at Habitat' : 'Follow Me';
+        const treats = save && save.getResourceCount ? save.getResourceCount('sunberry_treat') : 0;
+        const huntCdMs = economy ? economy.TREASURE_HUNT_COOLDOWN_MS || 12000 : 12000;
+        const lastHunt = save && save.getLastHuntAt ? save.getLastHuntAt() : 0;
+        const huntRem = Math.max(0, Math.ceil((lastHunt + huntCdMs - Date.now()) / 1000));
+        const huntMult = economy && economy.getBondHuntMultiplier ? economy.getBondHuntMultiplier(petCount) : 1;
+        const huntLabel = huntRem > 0 ? `Sniffing (${huntRem}s)` : `Sniff Treasure (${huntMult}×)`;
         html += `
           <div class="creature-action-row">
             <button class="menu-action-btn btn-pet" type="button" data-sanctuary-action="pet" data-creature-id="${target.id}">${petLabel}</button>
             <button class="menu-action-btn ${isCompanion ? 'btn-companion-active' : 'primary'}" type="button" data-sanctuary-action="toggle-companion" data-creature-id="${target.id}">${compLabel}</button>
+          </div>
+          <div class="creature-back-row">
+            <button class="menu-action-btn btn-hunt" type="button" data-sanctuary-action="hunt" data-creature-id="${target.id}" ${huntRem > 0 ? 'disabled' : ''}>${huntLabel}</button>
           </div>`;
+        if (treats > 0) {
+          html += `
+            <div class="creature-back-row">
+              <button class="menu-action-btn btn-treat" type="button" data-sanctuary-action="feed-treat" data-creature-id="${target.id}">Feed Sunberry Treat (+2 Bond • ${treats})</button>
+            </div>`;
+        }
       } else {
         const eggInfo = getEggStatusForSpecies(target.id);
         const eggBtnLabel =
@@ -647,14 +719,77 @@
       html += `</div>
         <div class="sanctuary-footer">
           <button class="menu-action-btn primary" type="button" data-sanctuary-action="open-hatchery">${
-            stats.eggsReady > 0 ? `Hatchery (${stats.eggsReady} Ready!)` : 'Open Egg Hatchery'
+            stats.eggsReady > 0 ? `Hatchery (${stats.eggsReady} Ready!)` : 'Egg Hatchery'
           }</button>
+          ${panels ? `<button class="menu-action-btn" type="button" data-panel-action="open-shop">Island Shop</button>` : ''}
         </div>`;
 
       modalBody.innerHTML = html;
       modalBackdrop.classList.add('open');
       syncSanctuaryBadge();
       if (!silent) audio.playClick();
+    }
+
+    function getPanelCtx() {
+      return {
+        icons: ICON_SVGS,
+        get activeModalType() {
+          return activeModal;
+        },
+        openShop: (silent) => openShopModal(silent),
+        openTasks: (silent) => openTasksModal(silent),
+        openHouse: () => {
+          const h = callbacks.getHouseTarget ? callbacks.getHouseTarget() : null;
+          if (h) openInspectModal(h);
+        },
+        openHatchery: () => {
+          const inc = callbacks.getIncubatorTarget ? callbacks.getIncubatorTarget() : null;
+          if (inc) openInspectModal(inc);
+        },
+        onTaskEvent: (evtType, amount) => {
+          if (callbacks.onTaskEvent) callbacks.onTaskEvent(evtType, amount);
+        },
+        onTravelTo: (spot) => {
+          if (callbacks.onTravelTo) callbacks.onTravelTo(spot);
+          closeAllModals(true);
+          if (audio.playTravel) audio.playTravel();
+          showToast(`Traveled to ${spot.name}!`);
+        },
+        syncAll: () => {
+          syncHudProfile();
+          syncSanctuaryBadge();
+          syncTimeModeButton();
+          if (callbacks.onEggStateChange) callbacks.onEggStateChange();
+        },
+        showToast,
+      };
+    }
+
+    function openShopModal(silent) {
+      if (!panels) return;
+      stopEggTimers();
+      activeIncubatorTarget = null;
+      activeCreatureTarget = null;
+      lastOpenedFromSanctuary = false;
+      activeModal = 'shop';
+      menuBackdrop.classList.remove('open');
+      panels.renderShopView({ modalBadge, modalIcon, modalTitle, modalSubtitle, modalBody }, getPanelCtx());
+      modalBackdrop.classList.add('open');
+      if (!silent) audio.playInteract();
+    }
+
+    function openTasksModal(silent) {
+      if (!panels || !panels.renderTaskBoardView) return;
+      stopEggTimers();
+      activeIncubatorTarget = null;
+      activeCreatureTarget = null;
+      lastOpenedFromSanctuary = false;
+      activeModal = 'tasks';
+      menuBackdrop.classList.remove('open');
+      const target = callbacks.getSignpostTarget ? callbacks.getSignpostTarget() : null;
+      panels.renderTaskBoardView(target, { modalBadge, modalIcon, modalTitle, modalSubtitle, modalBody }, getPanelCtx());
+      modalBackdrop.classList.add('open');
+      if (!silent) audio.playInteract();
     }
 
     function openInspectModal(target) {
@@ -667,10 +802,34 @@
       menuBackdrop.classList.remove('open');
 
       if (target.isCreature) {
+        if (callbacks.onVisitLandmark) callbacks.onVisitLandmark(target.id);
         renderCreatureDetail(target, false);
         if (target.rarityKey === 'epic' || target.rarityKey === 'rare') audio.playEggChime();
         else audio.playInteract();
         return;
+      }
+
+      if (target.id === 'supply_nook' && panels) {
+        openShopModal(false);
+        return;
+      }
+
+      if (target.id === 'signpost' && panels && panels.renderTaskBoardView) {
+        openTasksModal(false);
+        return;
+      }
+
+      if (target.id === 'house_door' && panels) {
+        if (callbacks.onVisitLandmark) callbacks.onVisitLandmark(target.id);
+        activeModal = 'house';
+        panels.renderHouseUpgradeView(target, { modalBadge, modalIcon, modalTitle, modalSubtitle, modalBody }, getPanelCtx());
+        modalBackdrop.classList.add('open');
+        audio.playInteract();
+        return;
+      }
+
+      if (callbacks.onVisitLandmark && target.id) {
+        callbacks.onVisitLandmark(target.id);
       }
 
       if (target.eggs && target.eggs.length > 0) {
@@ -703,6 +862,8 @@
 
     function openMenuModal() {
       stopEggTimers();
+      disarmResetButton();
+      syncTimeModeButton();
       activeIncubatorTarget = null;
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
@@ -715,6 +876,7 @@
 
     function closeAllModals(silent) {
       stopEggTimers();
+      disarmResetButton();
       activeIncubatorTarget = null;
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
@@ -798,8 +960,49 @@
       showToast('Returned to Central Plaza');
     });
 
-    // Wire delegated Stage 3 egg incubator & Stage 4 Sanctuary buttons
+    if (timeModeBtn) {
+      timeModeBtn.addEventListener('click', () => {
+        if (callbacks.onCycleTimeMode) callbacks.onCycleTimeMode();
+        syncTimeModeButton();
+        audio.playClick();
+      });
+    }
+
+    if (openTasksBtn) {
+      openTasksBtn.addEventListener('click', () => {
+        openTasksModal(false);
+      });
+    }
+
+    if (resetSaveBtn) {
+      resetSaveBtn.addEventListener('click', () => {
+        if (!resetConfirmArmed) {
+          resetConfirmArmed = true;
+          resetSaveBtn.textContent = 'Tap Again to Confirm Reset';
+          resetSaveBtn.classList.add('is-confirm');
+          audio.playClick();
+          if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+          resetConfirmTimer = setTimeout(disarmResetButton, 4500);
+          return;
+        }
+        disarmResetButton();
+        if (callbacks.onResetSave) callbacks.onResetSave();
+        syncHudProfile();
+        syncSanctuaryBadge();
+        syncTimeModeButton();
+        closeAllModals(true);
+        audio.playClose();
+        showToast('Progress reset — welcome back to Sunmeadow!');
+      });
+    }
+
+    // Wire delegated Stage 3 egg incubator, Stage 4 Sanctuary & Stage 5 Shop/Upgrade buttons
     modalBody.addEventListener('click', (e) => {
+      const pBtn = e.target && e.target.closest ? e.target.closest('[data-panel-action]') : null;
+      if (pBtn && panels) {
+        if (panels.handleAction(pBtn, getPanelCtx())) return;
+      }
+
       const sBtn = e.target && e.target.closest ? e.target.closest('[data-sanctuary-action]') : null;
       if (sBtn) {
         const sAction = sBtn.getAttribute('data-sanctuary-action');
@@ -855,7 +1058,66 @@
             );
           }
           if (callbacks.onPetCreature) callbacks.onPetCreature(cId);
+          if (callbacks.onTaskEvent) callbacks.onTaskEvent('pet', 1);
           audio.playBondChime();
+          renderCreatureDetail(creature, lastOpenedFromSanctuary);
+          return;
+        }
+        if (sAction === 'hunt' && save && economy) {
+          const cId = sBtn.getAttribute('data-creature-id');
+          const creature = callbacks.getCreatureById ? callbacks.getCreatureById(cId) : null;
+          if (!creature || !save.isCreatureHatched(cId)) return;
+          const nowMs = Date.now();
+          const cd = economy.TREASURE_HUNT_COOLDOWN_MS || 12000;
+          if (nowMs - save.getLastHuntAt() < cd) {
+            const left = Math.max(1, Math.ceil((save.getLastHuntAt() + cd - nowMs) / 1000));
+            showToast(`${creature.name} is resting (${left}s left)`);
+            return;
+          }
+          save.setLastHuntAt(nowMs);
+          const bondMult = economy.getBondHuntMultiplier(save.getPetCount(cId));
+          const houseMult = economy.getHouseCoinMultiplier(save.getUpgradeLevel('house'));
+          const coins = Math.round(18 * bondMult * houseMult);
+          const resList = economy.RESOURCE_LIST || ['berries'];
+          const foundResId = resList[Math.floor(Math.random() * resList.length)];
+          const foundRes = economy.RESOURCES[foundResId];
+          save.addResource(foundResId, 1);
+          const rw = save.awardHatchReward(coins, 10);
+          if (callbacks.onPetCreature) callbacks.onPetCreature(cId);
+          if (callbacks.onTaskEvent) callbacks.onTaskEvent('hunt', 1);
+          syncHudProfile();
+          syncSanctuaryBadge();
+          audio.playForage();
+          showToast(
+            rw.levelsGained > 0
+              ? `${creature.name} found +${coins}g & 1 ${foundRes ? foundRes.shortName : 'item'}! Level Up!`
+              : `${creature.name} found +${coins}g & 1 ${foundRes ? foundRes.shortName : 'item'}!`
+          );
+          renderCreatureDetail(creature, lastOpenedFromSanctuary);
+          return;
+        }
+        if (sAction === 'feed-treat' && save) {
+          const cId = sBtn.getAttribute('data-creature-id');
+          const creature = callbacks.getCreatureById ? callbacks.getCreatureById(cId) : null;
+          if (!creature || !save.isCreatureHatched(cId) || save.getResourceCount('sunberry_treat') <= 0) return;
+          save.addResource('sunberry_treat', -1);
+          const prevTier = getBondInfo(save.getPetCount(cId)).tier;
+          const nowMs = Date.now();
+          save.recordPet(cId, nowMs);
+          const nextCount = save.recordPet(cId, nowMs);
+          const nextTier = getBondInfo(nextCount).tier;
+          const rw = save.awardHatchReward(0, 15);
+          syncHudProfile();
+          if (callbacks.onPetCreature) callbacks.onPetCreature(cId);
+          if (callbacks.onTaskEvent) callbacks.onTaskEvent('pet', 1);
+          audio.playUpgrade();
+          showToast(
+            rw.levelsGained > 0
+              ? `${creature.name} devoured the treat! Level Up!`
+              : nextTier !== prevTier
+                ? `${creature.name} is now ${nextTier}! (+2 Bond)`
+                : `${creature.name} loved the treat! +2 Bond • +15% XP`
+          );
           renderCreatureDetail(creature, lastOpenedFromSanctuary);
           return;
         }
@@ -918,7 +1180,7 @@
         save.setEggState(egg.id, {
           status: 'incubating',
           startedAt: now,
-          hatchAt: now + egg.hatchSeconds * 1000,
+          hatchAt: now + getEggDurationMs(egg),
         });
         audio.playHatchStart();
         showToast(`${egg.name} is incubating!`);
@@ -931,7 +1193,8 @@
           return;
         }
         const now = Date.now();
-        const nextHatchAt = st.hatchAt - 10000;
+        const boostMs = getIncStats().warmSeconds * 1000;
+        const nextHatchAt = st.hatchAt - boostMs;
         if (nextHatchAt <= now) {
           save.setEggState(egg.id, { status: 'ready', startedAt: st.startedAt, hatchAt: now });
           audio.playHatchReady();
@@ -939,6 +1202,27 @@
         } else {
           save.setEggState(egg.id, { status: 'incubating', startedAt: st.startedAt, hatchAt: nextHatchAt });
           audio.playClick();
+        }
+        if (callbacks.onEggStateChange) callbacks.onEggStateChange();
+        renderIncubatorView(target, true);
+      } else if (action === 'ember' && save) {
+        if (save.getResourceCount('hearth_ember') <= 0) return;
+        const st = getEffectiveEggState(egg, Date.now());
+        if (st.status !== 'incubating') {
+          renderIncubatorView(target, true);
+          return;
+        }
+        save.addResource('hearth_ember', -1);
+        const now = Date.now();
+        const nextHatchAt = st.hatchAt - 20000;
+        if (nextHatchAt <= now) {
+          save.setEggState(egg.id, { status: 'ready', startedAt: st.startedAt, hatchAt: now });
+          audio.playHatchReady();
+          showToast(`Hearth Ember readied ${egg.name}!`);
+        } else {
+          save.setEggState(egg.id, { status: 'incubating', startedAt: st.startedAt, hatchAt: nextHatchAt });
+          audio.playHatchStart();
+          showToast(`Hearth Ember warmed ${egg.name} (-20s)!`);
         }
         if (callbacks.onEggStateChange) callbacks.onEggStateChange();
         renderIncubatorView(target, true);
@@ -958,14 +1242,18 @@
     });
 
     syncSoundIcons();
+    syncTimeModeButton();
 
     return {
       syncTouchVisibility,
       syncHudProfile,
       syncSanctuaryBadge,
+      syncTimeModeButton,
       setNearbyTarget,
       openInspectModal,
       openSanctuaryModal,
+      openShopModal,
+      openTasksModal,
       openMenuModal,
       closeAllModals,
       isModalOpen,

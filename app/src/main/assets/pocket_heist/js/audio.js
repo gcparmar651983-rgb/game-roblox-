@@ -99,5 +99,26 @@
       playTone(493.88, 659.25, 0.12, 0.06, 'triangle');
       setTimeout(() => playTone(783.99, 880.0, 0.15, 0.055, 'sine'), 60);
     },
+    playForage() {
+      playTone(587.33, 880.0, 0.1, 0.065, 'triangle');
+      setTimeout(() => playTone(987.77, 1174.66, 0.14, 0.055, 'sine'), 65);
+    },
+    playPurchase() {
+      playTone(659.25, 659.25, 0.1, 0.065, 'triangle');
+      setTimeout(() => playTone(987.77, 1318.5, 0.2, 0.065, 'sine'), 75);
+    },
+    playUpgrade() {
+      playTone(392.0, 523.25, 0.13, 0.07, 'triangle');
+      setTimeout(() => playTone(659.25, 783.99, 0.15, 0.07, 'triangle'), 85);
+      setTimeout(() => playTone(1046.5, 1396.9, 0.3, 0.08, 'sine'), 175);
+    },
+    playTaskClaim() {
+      playTone(523.25, 659.25, 0.11, 0.07, 'triangle');
+      setTimeout(() => playTone(783.99, 1046.5, 0.22, 0.075, 'sine'), 80);
+    },
+    playTravel() {
+      playTone(440.0, 659.25, 0.12, 0.055, 'sine');
+      setTimeout(() => playTone(880.0, 659.25, 0.14, 0.045, 'triangle'), 70);
+    },
   };
 })(window);

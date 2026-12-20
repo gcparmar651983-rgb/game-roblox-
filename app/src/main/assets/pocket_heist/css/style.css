@@ -1491,4 +1491,354 @@ body {
   }
 }
 
+/* ---------- STAGE 5: ECONOMY, SHOP, POUCH & UPGRADES ---------- */
+.modal-badge.badge-shop {
+  background: linear-gradient(180deg, #fff09e, #f2b93b);
+  color: #3a2404;
+}
 
+.modal-icon-box.icon-shop {
+  background: linear-gradient(180deg, #fff3c4, #f0c966);
+  color: #543208;
+}
+
+.pouch-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.pouch-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 2px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(58, 35, 20, 0.16);
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.pouch-icon {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.pouch-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.pouch-count {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--ink);
+  margin-top: 1px;
+}
+
+.shop-section-card {
+  padding: 10px 11px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(58, 35, 20, 0.18);
+  background: rgba(255, 255, 255, 0.62);
+  margin-bottom: 10px;
+}
+
+.shop-section-card.is-highlight {
+  background: linear-gradient(180deg, rgba(255, 249, 214, 0.94), rgba(255, 232, 162, 0.85));
+  border-color: #d99f26;
+}
+
+.shop-section-card.is-owned {
+  background: rgba(232, 248, 224, 0.72);
+  border-color: rgba(66, 138, 62, 0.35);
+}
+
+.shop-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.shop-item-card {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(58, 35, 20, 0.16);
+  background: rgba(255, 255, 255, 0.66);
+}
+
+.shop-item-card.is-owned {
+  background: rgba(232, 248, 224, 0.72);
+}
+
+.shop-item-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: rgba(255, 244, 214, 0.9);
+  border: 1.5px solid rgba(58, 35, 20, 0.14);
+  padding: 5px;
+}
+
+.shop-item-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.shop-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-item-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.shop-item-desc {
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+  line-height: 1.32;
+}
+
+.shop-meta-line {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-top: 6px;
+}
+
+.owned-pill {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(58, 35, 20, 0.12);
+  color: var(--ink);
+}
+
+.shop-btn-pair {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+  flex-wrap: wrap;
+}
+
+.shop-mini-btn {
+  min-height: 38px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1.8px solid var(--ink);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.shop-mini-btn.primary {
+  background: linear-gradient(180deg, #ffe98a, #f2b736);
+  color: #362004;
+}
+
+.shop-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sell-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.sell-chip {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  border: 1.6px solid rgba(58, 35, 20, 0.24);
+  background: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  color: var(--ink);
+  text-align: left;
+}
+
+.sell-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sell-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.sell-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sell-name {
+  font-size: 11px;
+  font-weight: 800;
+  flex: 1;
+}
+
+.sell-val {
+  font-size: 11px;
+  font-weight: 900;
+  color: #8f5b0c;
+}
+
+.egg-action-btn.btn-ember {
+  margin-top: 5px;
+  background: linear-gradient(180deg, #ffc470, #ea7628);
+  color: #381804;
+}
+
+.menu-action-btn.btn-treat {
+  background: linear-gradient(180deg, #ffd1e0, #ec7ba2);
+  color: #3d1223;
+}
+
+/* ---------- STAGE 6 LIVING ISLAND, TASKS & TRAVEL ---------- */
+.modal-badge.badge-tasks {
+  background: linear-gradient(180deg, #569ce6, #2863b0);
+  color: #f4f9ff;
+}
+
+.modal-icon-box.icon-tasks {
+  background: radial-gradient(circle at 35% 30%, #cce8ff, #3a7ac8);
+  color: #102a52;
+}
+
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-card {
+  padding: 10px 11px;
+  border-radius: 14px;
+  border: 2px solid rgba(58, 35, 20, 0.16);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.task-card.is-ready {
+  border-color: #d99118;
+  background: rgba(255, 245, 204, 0.85);
+}
+
+.task-card.is-claimed {
+  opacity: 0.72;
+}
+
+.task-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.task-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(58, 35, 20, 0.12);
+  overflow: hidden;
+  margin-top: 7px;
+}
+
+.task-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4b9ae8, #6ee2ff);
+  transition: width 0.25s ease;
+}
+
+.task-card.is-ready .task-progress-fill {
+  background: linear-gradient(90deg, #f2b736, #7be66e);
+}
+
+.travel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.travel-chip {
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.8px solid rgba(58, 35, 20, 0.22);
+  background: rgba(255, 255, 255, 0.74);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.travel-chip:active {
+  transform: scale(0.97);
+}
+
+.travel-chip strong {
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.travel-chip span {
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.menu-action-btn.btn-hunt {
+  background: linear-gradient(180deg, #ffe98a, #f2a93b);
+  color: #362004;
+}
+
+.menu-action-btn.btn-danger {
+  grid-column: span 2;
+  background: rgba(255, 232, 232, 0.78);
+  border-color: rgba(164, 52, 52, 0.45);
+  color: #7d1d1d;
+}
+
+.menu-action-btn.btn-danger.is-confirm {
+  background: linear-gradient(180deg, #e05252, #b02828);
+  border-color: #4a0e0e;
+  color: #fff6f6;
+}

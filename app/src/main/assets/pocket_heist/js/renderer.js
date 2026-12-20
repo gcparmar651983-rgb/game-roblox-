@@ -28,7 +28,7 @@
     c.closePath();
   }
 
-  function createRenderer(canvas, config, world, sprites, creatures, getEggStates, getCreatureMeta) {
+  function createRenderer(canvas, config, world, sprites, creatures, getEggStates, getCreatureMeta, getWorldMeta) {
     const ctx = canvas.getContext('2d', { alpha: false });
     const palette = config.PALETTE;
 
@@ -75,6 +75,41 @@
         r: 16 + Math.random() * 22,
         phase: Math.random() * Math.PI * 2,
       });
+    }
+
+    // Stage 6 ambient life: meadow butterflies (day/golden) & fireflies (golden/twilight)
+    const butterflies = [];
+    const bfColors = ['#FFE680', '#FFA8C8', '#9AE6FF', '#FFFFFF'];
+    for (let i = 0; i < 8; i++) {
+      butterflies.push({
+        cx: 360 + Math.random() * 940,
+        cy: 260 + Math.random() * 520,
+        rx: 38 + Math.random() * 54,
+        ry: 24 + Math.random() * 34,
+        speed: 0.45 + Math.random() * 0.35,
+        phase: Math.random() * Math.PI * 2,
+        color: bfColors[i % bfColors.length],
+      });
+    }
+
+    const fireflies = [];
+    for (let i = 0; i < 18; i++) {
+      const nearPond = i < 9;
+      fireflies.push({
+        x: nearPond ? world.POND.cx + (Math.random() - 0.5) * 300 : 340 + Math.random() * 960,
+        y: nearPond ? world.POND.cy + (Math.random() - 0.5) * 200 : 280 + Math.random() * 520,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.8 + Math.random() * 0.9,
+      });
+    }
+
+    function resolveTimeMood(mode, time) {
+      if (mode === 'day' || mode === 'golden' || mode === 'twilight') return mode;
+      // Auto cycle gently over ~180 seconds per full loop so players see every mood naturally
+      const cycle = ((time || 0) % 180) / 180;
+      if (cycle < 0.5) return 'day';
+      if (cycle < 0.78) return 'golden';
+      return 'twilight';
     }
 
     // ---------- BUILD STATIC OFF-SCREEN ISLAND TERRAIN ----------
@@ -687,6 +722,46 @@
       ctx.globalAlpha = 1;
     }
 
+    function drawAmbientLife(time, mood) {
+      ctx.save();
+      if (mood === 'day' || mood === 'golden') {
+        for (let i = 0; i < butterflies.length; i++) {
+          const b = butterflies[i];
+          const a = time * b.speed + b.phase;
+          const bx = b.cx + Math.cos(a) * b.rx;
+          const by = b.cy + Math.sin(a * 1.4) * b.ry + Math.sin(time * 3 + b.phase) * 4;
+          const flap = 0.25 + 0.75 * Math.abs(Math.sin(time * 11 + b.phase * 2));
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(Math.atan2(Math.cos(a * 1.4) * b.ry * 1.4, -Math.sin(a) * b.rx) * 0.25);
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.ellipse(-3.5 * flap, -1, 4.2 * flap, 3, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(3.5 * flap, -1, 4.2 * flap, 3, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      if (mood === 'golden' || mood === 'twilight') {
+        const strength = mood === 'twilight' ? 0.92 : 0.45;
+        for (let i = 0; i < fireflies.length; i++) {
+          const f = fireflies[i];
+          const fx = f.x + Math.sin(time * 0.7 * f.speed + f.phase) * 26;
+          const fy = f.y + Math.cos(time * 0.55 * f.speed + f.phase * 1.3) * 18;
+          const glow = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.8 + f.phase))) * strength;
+          ctx.fillStyle = `rgba(255, 238, 128, ${glow * 0.32})`;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(255, 252, 190, ${glow})`;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
     // ---------- FLOATING PROXIMITY INDICATOR ON WORLD ----------
     function getPromptY(target) {
       if (target.promptOffsetY) return target.y - target.promptOffsetY;
@@ -716,8 +791,14 @@
         target.id === 'egg_incubator' &&
         eggStates &&
         (eggStates.verdant === 'ready' || eggStates.ember === 'ready' || eggStates.storm === 'ready');
-      const promptText = eggReady ? 'Hatch Egg!' : target.promptLabel;
-      const label = isTouchMode ? promptText : `[${target.shortKey}] ${promptText}`;
+      const worldMeta = typeof getWorldMeta === 'function' ? getWorldMeta() : null;
+      const isForageCooling =
+        target.type === 'forage_node' &&
+        worldMeta &&
+        worldMeta.forageReady &&
+        worldMeta.forageReady[target.id] === false;
+      const promptText = eggReady ? 'Hatch Egg!' : isForageCooling ? 'Regrowing...' : target.promptLabel;
+      const label = isTouchMode || isForageCooling ? promptText : `[${target.shortKey}] ${promptText}`;
       ctx.font = '700 13px system-ui, -apple-system, sans-serif';
       const tw = ctx.measureText(label).width;
       const pw = tw + 24;
@@ -729,10 +810,14 @@
       drawRoundRectPath(ctx, -pw / 2, -ph / 2 + 3, pw, ph, 15);
       ctx.fill();
       // Pill fill
-      ctx.fillStyle = eggReady ? 'rgba(66, 44, 10, 0.94)' : 'rgba(28, 38, 30, 0.9)';
+      ctx.fillStyle = eggReady
+        ? 'rgba(66, 44, 10, 0.94)'
+        : isForageCooling
+          ? 'rgba(42, 52, 44, 0.82)'
+          : 'rgba(28, 38, 30, 0.9)';
       drawRoundRectPath(ctx, -pw / 2, -ph / 2, pw, ph, 15);
       ctx.fill();
-      ctx.strokeStyle = eggReady ? '#FFE97A' : '#F5C445';
+      ctx.strokeStyle = eggReady ? '#FFE97A' : isForageCooling ? 'rgba(210, 224, 200, 0.5)' : '#F5C445';
       ctx.lineWidth = eggReady ? 2.8 : 2.2;
       ctx.stroke();
 
@@ -807,6 +892,7 @@
       frameState.player = player;
       frameState.eggStates = typeof getEggStates === 'function' ? getEggStates() : null;
       frameState.creatureMeta = typeof getCreatureMeta === 'function' ? getCreatureMeta() : null;
+      frameState.worldMeta = typeof getWorldMeta === 'function' ? getWorldMeta() : null;
       playerDrawEntry.y = player.y + 4;
       for (let i = 0; i < creatureDrawEntries.length; i++) {
         creatureDrawEntries[i].entry.y = creatureDrawEntries[i].ref.y + 2;
@@ -820,16 +906,30 @@
       // 7. Particles (dust, smoke, glowing pollen & crystal sparkles)
       updateAndDrawParticles(dt, time, player);
 
+      // 7b. Stage 6 ambient wildlife (butterflies & fireflies)
+      const mood = resolveTimeMood(frameState.worldMeta ? frameState.worldMeta.timeMode : 'auto', time);
+      drawAmbientLife(time, mood);
+
       // 8. Floating proximity badge above active interactable
       drawProximityPrompt(player.nearestInteractable, time, isTouchMode);
 
       ctx.restore();
 
-      // 9. Warm sunlit diagonal sheen & subtle framing vignette
-      const sunGrad = ctx.createLinearGradient(0, 0, camera.viewW * 0.72, camera.viewH * 0.65);
-      sunGrad.addColorStop(0, 'rgba(255, 242, 186, 0.14)');
-      sunGrad.addColorStop(0.45, 'rgba(255, 242, 186, 0.03)');
-      sunGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      // 9. Stage 6 readable Time-of-Day atmosphere wash & subtle framing vignette
+      const sunGrad = ctx.createLinearGradient(0, 0, camera.viewW * 0.75, camera.viewH * 0.7);
+      if (mood === 'golden') {
+        sunGrad.addColorStop(0, 'rgba(255, 190, 96, 0.24)');
+        sunGrad.addColorStop(0.55, 'rgba(255, 148, 92, 0.12)');
+        sunGrad.addColorStop(1, 'rgba(98, 52, 74, 0.16)');
+      } else if (mood === 'twilight') {
+        sunGrad.addColorStop(0, 'rgba(84, 108, 208, 0.22)');
+        sunGrad.addColorStop(0.55, 'rgba(44, 58, 132, 0.24)');
+        sunGrad.addColorStop(1, 'rgba(20, 28, 72, 0.30)');
+      } else {
+        sunGrad.addColorStop(0, 'rgba(255, 242, 186, 0.14)');
+        sunGrad.addColorStop(0.45, 'rgba(255, 242, 186, 0.03)');
+        sunGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      }
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 0, camera.viewW, camera.viewH);
 
@@ -842,7 +942,14 @@
         Math.max(camera.viewW, camera.viewH) * 0.76
       );
       vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(12, 32, 36, 0.28)');
+      vig.addColorStop(
+        1,
+        mood === 'twilight'
+          ? 'rgba(10, 16, 44, 0.38)'
+          : mood === 'golden'
+            ? 'rgba(54, 24, 14, 0.28)'
+            : 'rgba(12, 32, 36, 0.28)'
+      );
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, camera.viewW, camera.viewH);
 
@@ -850,15 +957,15 @@
     }
 
     // Build reusable Y-sorted draw entries once after terrain bake
-    const frameState = { time: 0, nearestId: null, player: null, eggStates: null, creatureMeta: null };
+    const frameState = { time: 0, nearestId: null, player: null, eggStates: null, creatureMeta: null, worldMeta: null };
     const drawList = [];
     world.BUILDINGS.forEach((b) => {
       drawList.push({
         y: b.y,
         draw:
           b.type === 'house'
-            ? (c, st) => sprites.drawHouse(c, b, st.time, st.nearestId === b.interact.id)
-            : (c, st) => sprites.drawIncubator(c, b, st.time, st.nearestId === b.interact.id, st.eggStates),
+            ? (c, st) => sprites.drawHouse(c, b, st.time, st.nearestId === b.interact.id, st.worldMeta ? st.worldMeta.houseLevel : 1)
+            : (c, st) => sprites.drawIncubator(c, b, st.time, st.nearestId === b.interact.id, st.eggStates, st.worldMeta ? st.worldMeta.incubatorLevel : 1),
       });
     });
     world.TREES.forEach((t) => {
@@ -879,6 +986,29 @@
         draw: (c, st) => sprites.drawProp(c, item, st.time, st.nearestId === item.id),
       });
     });
+    if (world.FORAGE_NODES && sprites.drawForageNode) {
+      world.FORAGE_NODES.forEach((node) => {
+        drawList.push({
+          y: node.y,
+          draw: (c, st) => {
+            const ready = !(st.worldMeta && st.worldMeta.forageReady && st.worldMeta.forageReady[node.id] === false);
+            sprites.drawForageNode(c, node, st.time, st.nearestId === node.id, ready);
+          },
+        });
+      });
+    }
+    if (global.PHEconomy && Array.isArray(global.PHEconomy.DECOR_ITEMS) && sprites.drawDecor) {
+      global.PHEconomy.DECOR_ITEMS.forEach((decor) => {
+        drawList.push({
+          y: decor.id === 'picnic_blanket' ? decor.y - 30 : decor.y,
+          draw: (c, st) => {
+            if (st.worldMeta && st.worldMeta.decor && st.worldMeta.decor[decor.id]) {
+              sprites.drawDecor(c, decor, st.time);
+            }
+          },
+        });
+      });
+    }
     const creatureDrawEntries = [];
     if (creatures) {
       creatures.getAll().forEach((c) => {

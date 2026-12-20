@@ -1,9 +1,9 @@
-# POCKET HEIST — Stage 4 Development Report
+# POCKET HEIST — Stage 6 Development Report
 
-**Generated:** 2026-12-19 (updated after completing Stage 4 — Creature Collection & Sanctuary)  
-**Mode:** Active development — Stage 4 Creature Collection & Sanctuary completed & compiled; awaiting manual review before next stage  
+**Generated:** 2026-12-19 (updated after completing Stage 5 — Economy, Foraging & Upgrades and Stage 6 — Living Island, Daily Tasks & Travel)  
+**Mode:** Active development — Stages 1–6 completed, bundled & compiled; awaiting manual review before Stage 7+  
 **Authoritative Source:** `app/src/main/assets/pocket_heist/`  
-**Repository VCS Status:** No `.git/` directory exists in this workspace; Git commit history is unavailable. Historical attribution below distinguishes only what is directly verifiable from files on disk (`pocket-heist-stage1.html`, `pocket-heist-stage2.html`, `pocket-heist-stage3.html`, `pocket-heist-stage4.html`, and current source).
+**Repository VCS Status:** No `.git/` directory exists in this workspace; Git commit history is unavailable. Historical attribution below distinguishes only what is directly verifiable from files on disk (`pocket-heist-stage1.html` through `pocket-heist-stage6.html`, and current source).
 
 ---
 
@@ -23,7 +23,7 @@ Throughout this report, features are classified using four explicit labels:
 ### 1.1 Root Files & Build Outputs
 | Path | Size / Lines | Role |
 |---|---:|---|
-| `metadata.json` | 464 B / 6 L | AI Studio platform identity (`name: "Pocket Heist"`, keeps `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API`). Updated `description` to Stage 4. |
+| `metadata.json` | Updated | AI Studio platform identity (`name: "Pocket Heist"`, keeps `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API`). Updated `description` to Stage 6. |
 | `settings.gradle.kts` | 552 B / 28 L | Sets `rootProject.name = "Pocket Heist"`, includes `:app`. |
 | `build.gradle.kts` | 361 B / 9 L | Root Gradle plugin declarations (`android-application`, `kotlin-compose`, `ksp`, `secrets`, `google-services`). |
 | `gradle/libs.versions.toml` | 6,979 B / 105 L | Version catalog (`agp = 9.1.1`, `kotlin = 2.4.21`, `composeBom = 2026.06.01`, plus unused template libs). |
@@ -31,8 +31,10 @@ Throughout this report, features are classified using four explicit labels:
 | `pocket-heist-stage1.html` | 137,811 B / 4,376 L | Standalone archived **Stage 1** single-file HTML snapshot (preserved untouched). |
 | `pocket-heist-stage2.html` | 180,243 B / 5,657 L | Standalone archived **Stage 2 + `save.js`** single-file HTML snapshot (preserved untouched). |
 | `pocket-heist-stage3.html` | 208,748 B / 6,488 L | Standalone archived **Stage 3** single-file HTML snapshot (preserved untouched). |
-| `pocket-heist-stage4.html` | 245,983 B / 7,622 L | Standalone **Stage 4** single-file HTML bundle (generated from latest source; **byte-for-byte match** with CSS & all 11 JS modules). |
-| `.build-outputs/app-debug.apk` | Compiled | Debug APK built cleanly by `compile_applet` with Stage 4 assets. |
+| `pocket-heist-stage4.html` | 245,983 B / 7,622 L | Standalone archived **Stage 4** single-file HTML snapshot (preserved untouched). |
+| `pocket-heist-stage5.html` | 304,028 B / 9,260 L | Standalone archived **Stage 5** single-file HTML bundle (generated & verified byte-for-byte; preserved untouched). |
+| `pocket-heist-stage6.html` | 336,274 B / 10,134 L | Standalone **Stage 6** single-file HTML bundle (generated from latest source; **byte-for-byte match** with CSS & all 13 JS modules). |
+| `.build-outputs/app-debug.apk` | Compiled | Debug APK built cleanly by `compile_applet` with Stage 6 assets. |
 | `debug.keystore` / `debug.keystore.base64` | — | Standard debug signing assets (untouched). |
 | `public/assets/aistudio/JhRdQ1xDrvGzjSkNlqzj7xMRnkWfvIMZ9MQEoPdZLPsFRaAZF9N2N6e0jc_-eU0W8eAizNtI0JI21tG_jlXPFeWZlvglBG-yz_nbJWgvBl5Oe5mUumwKWW11jRRGPVCBrO0dx6N8HgCPKkJFaqhc95ogcx7QZ6P33m-kqF8Th48_f56a4526.jpeg` | 262,040 B | Visual reference attachment. **Not referenced** by `index.html`, JS, CSS, or Android code. |
 
@@ -55,19 +57,21 @@ Throughout this report, features are classified using four explicit labels:
 ### 1.3 Web Game Source (`app/src/main/assets/pocket_heist/`)
 | File | Bytes / Lines | Status |
 |---|---:|---|
-| `index.html` | 8,973 B / 180 L | Authoritative entry page; Stage 4 title/copy; adds `48×48` `#sanctuary-btn` with `#sanctuary-badge`; loads `css/style.css` and 11 JS scripts in dependency order. |
-| `css/style.css` | 30,504 B / 1,494 L | Responsive HUD, touch controls, modals, toast, Stage 2 creature panel & rarity styles, Stage 3 incubator/celebration styles, plus Stage 4 Sanctuary Journal grid/tabs/silhouettes, bond progress bar, companion chips, and milestone rows. |
+| `index.html` | 9,349 B / 185 L | Authoritative entry page; Stage 6 title/copy; `#sanctuary-btn` badge, Menu controls for Time-of-Day, Daily Task Board, and two-step Reset Progress; loads `css/style.css` and 13 JS scripts in dependency order. |
+| `css/style.css` | 36,686 B / 1,844 L | Responsive HUD, touch controls, modals, toast, Stage 2–4 styles, Stage 5 shop/pouch/sell/ember/treat styles, plus Stage 6 task cards, travel grid, hunt button, and two-step danger reset styles. |
 | `js/config.js` | 2,083 B / 89 L | Global constants (`PHConfig`): world size, player physics, camera tuning, palette, initial HUD defaults. |
-| `js/save.js` | 11,498 B / 369 L | Client-side Save Layer (`PHSave`, `'ph_save_v1'`, schema `v1`): backward-compatible Stage 4 `sanctuary` block (`activeCompanionId`, `petCounts`, `lastPetAt`, `claimedMilestones`), sanitization, plus companion/bonding/milestone helpers. |
-| `js/world.js` | 21,039 B / 602 L | Island geometry, pond, waterfall, paths, plaza, dock, buildings, interactables, fences, trees, props, flowers, grass tufts, collision solver, and Stage 3 egg metadata. |
-| `js/creatures.js` | 11,383 B / 343 L | **Stage 2 + Stage 4** (`PHCreatures`): 3 creature definitions, idle/walk state machine, greeting, ambient motes, plus Stage 4 active companion follow AI, `>260px` warp regroup, return-home snap, lighter separation, golden aura motes, and `spawnLoveBurst(id)`. |
+| `js/save.js` | 22,539 B / 679 L | Client-side Save Layer (`PHSave`, `'ph_save_v1'`, schema `v1`): backward-compatible Stage 4 `sanctuary`, Stage 5 `economy`, and Stage 6 `living` blocks (`timeMode`, `taskDate`, `taskRound`, `tasks`, `taskProgress`, `claimedTasks`, `streak`, `lastStreakDate`, `visitedLandmarks`, `lastHuntAt`). |
+| `js/economy.js` | 10,953 B / 416 L | **Stage 5 + Stage 6** (`PHEconomy`): 4 resources, 4 renewable foraging spots, shop consumables, Harvest Crate, Cottage/Incubator Lv 1–3 upgrades, 3 decor items, plus Stage 6 time modes, 5 fast-travel waypoints, 6 rotating daily task templates, deterministic task picker, and bond hunt multiplier. |
+| `js/world.js` | 21,168 B / 609 L | Island geometry, pond, waterfall, paths, plaza, dock, buildings, interactables, `FORAGE_NODES`, fences, trees, props, flowers, grass tufts, collision solver, and Stage 3 egg metadata. |
+| `js/creatures.js` | 11,383 B / 343 L | **Stage 2 + Stage 4** (`PHCreatures`): 3 creature definitions, idle/walk state machine, greeting, ambient motes, active companion follow AI, warp regroup, return-home snap, lighter separation, golden aura motes, and `spawnLoveBurst(id)`. |
 | `js/player.js` | 4,305 B / 141 L | Player movement simulation, accel/decel, dust queue, creature separation, world collision sliding, proximity lookup (`PHPlayer`). |
-| `js/audio.js` | 3,166 B / 103 L | Procedural Web Audio API SFX (`PHAudio`) with `localStorage` mute persistence (`ph_muted`), Stage 3 hatch SFX, plus Stage 4 `playBondChime` and `playCompanionToggle`. |
-| `js/sprites.js` | 59,322 B / 1,924 L | Procedural Canvas sprite library (`PHSprites`) with unused external image override registry (`registerSprite`), Stage 2 creature renderers, Stage 3 state-aware `drawEgg`/`drawIncubator`, and Stage 4 owned/companion ground aura & diamond crests in `drawCreature`. |
-| `js/renderer.js` | 31,646 B / 917 L | Offscreen terrain bake, animated sea/pond/waterfall/foliage, pooled Y-sorted draw list, particles (including creature/love motes), camera smoothing/clamping, egg-state forwarding, gold `"Hatch Egg!"` prompt pill, and Stage 4 `getCreatureMeta` forwarding (`PHRenderer`). |
+| `js/audio.js` | 4,031 B / 124 L | Procedural Web Audio API SFX (`PHAudio`): Stage 1–4 cues plus Stage 5 (`playForage`, `playPurchase`, `playUpgrade`) and Stage 6 (`playTaskClaim`, `playTravel`). |
+| `js/sprites.js` | 72,547 B / 2,301 L | Procedural Canvas sprite library (`PHSprites`): Stage 2 creatures, Stage 3 eggs, Stage 4 companion auras/crests, plus Stage 5 Lv 1–3 `drawHouse`/`drawIncubator` upgrades, `drawForageNode`, and `drawDecor`. |
+| `js/renderer.js` | 37,084 B / 1,047 L | Offscreen terrain bake, animated sea/pond/waterfall/foliage, pooled Y-sorted draw list (with upgrades, forage nodes & decor), particles, camera smoothing, Stage 6 butterflies/fireflies, and readable Auto/Day/Golden/Twilight lighting wash (`PHRenderer`). |
 | `js/input.js` | 5,634 B / 186 L | Unified keyboard (`WASD`, Arrows, `E`, `Space`, `Enter`, `Esc`) and mobile pointer-captured virtual joystick + interact button (`PHInput`). |
-| `js/ui.js` | 48,684 B / 978 L | DOM HUD seeding & live `syncHudProfile`, `syncSanctuaryBadge`, sound/touch toggles, toast, landmark/creature modals, Stage 3 live incubator & celebration, and Stage 4 Sanctuary Journal (`All`/`Hatched`/`Wild` tabs, silhouettes, bonding/petting cooldown & tiers, companion toggle, 3 claimable milestones) (`PHUI`). |
-| `js/main.js` | 7,933 B / 272 L | Bootstrap, wiring of all modules (`PHSave`, `getEggStates`, `getCreatureById`, `getCreatureMeta`, `onPetCreature`, `onCompanionChange`, `onEggStateChange`), ready-egg polling (`0.5s`), canvas tap-to-inspect, responsive resize/orientation sync, `requestAnimationFrame` loop, `visibilitychange` guard, `window.PocketHeistApp` bridge. |
+| `js/panels.js` | 24,134 B / 464 L | **Stage 5 + Stage 6** (`PHPanels`): Meadow Market shop (`Supplies`/`Decor`/`Upgrades`), Harvest Crate, Cottage upgrade modal, plus Stage 6 Island Task Board (3 daily tasks, streak chip, free refresh) & Fast Travel waypoints. |
+| `js/ui.js` | 61,616 B / 1,266 L | DOM HUD seeding & live sync, Sanctuary Journal, hatching modals, Treat & Ember actions, Task Board routing, `Sniff Treasure` fetch activity, Time-of-Day toggle, and safe two-step Reset Progress (`PHUI`). |
+| `js/main.js` | 13,008 B / 412 L | Bootstrap, wiring of all 13 modules, daily task sync, `walkDist` tracker, landmark visit tracking, foraging handler, fast travel, lighting cycle, safe reset, ready-egg polling, canvas tap-to-inspect, responsive resize, `requestAnimationFrame` loop, `visibilitychange` guard, `window.PocketHeistApp` bridge. |
 
 ---
 
@@ -233,6 +237,37 @@ All 3 incubator eggs are fully playable, persisted in `PHSave` (`'ph_save_v1'`, 
 
 ---
 
+## 3.7 Stage 5 Implementation Audit (Cozy Economy, Foraging & Sanctuary Upgrades)
+
+- **Renewable Foraging Spots (`economy.js`, `world.js`, `sprites.js`, `main.js`):** 4 collision-free spots verified inside `Sunmeadow Isle` and outside the pond (`forage_berries` `(392, 658)` `25s`, `forage_dew` `(1134, 596)` `30s`, `forage_shards` `(936, 292)` `35s`, `forage_clover` `(894, 782)` `40s`). Active companion affinity awards `+2` resources + `1.25×` coins and triggers a love burst; House Lv 2/3 multipliers apply.
+- **Meadow Market & Crafting (`panels.js`, `ui.js`, `css/style.css`):** Accessible from `supply_nook` and Sanctuary/House shortcuts with 3 tabs (`Supplies`, `Decor`, `Upgrades`), 6-slot pouch strip, **Harvest Crate** order (`1` of each → `125g` + `25% XP`), sell-goods chips, and buy/craft **Sunberry Treat** (`+2` bond, `+15% XP`, bypasses pet cooldown) & **Hearth Ember** (`-20s` incubation boost).
+- **Upgradable Buildings & Decor (`sprites.js`, `renderer.js`, `save.js`):** Timberveil Cottage Lv 1–3 (`+10%` / `+25%` coins, eaves bunting, flower beds, twin porch lanterns & golden crest) and Egg Incubation Station Lv 1–3 (`0.7×` / `0.5×` speed, Warm `-12s` / `-15s`, `1.25×` hatch reward, crystal sconces & gold canopy), plus 3 unlockable island decor items (`lantern_arch`, `picnic_blanket`, `wind_chimes`).
+- **Stage 5 Verification Results:**
+  - `vm.Script` syntax check passed on all 13 JS modules and all 13 inline scripts in `pocket-heist-stage5.html` (`304,028` B, `9,260` L).
+  - All 4 forage nodes & 3 decor items verified inside island (`margin=30`), outside pond (`margin=16`), and `push=0.0` against colliders.
+  - Sprite balance verified across `drawHouse` Lv 1–3, `drawIncubator` Lv 1–3, `drawForageNode` (ready/cooling × 4), and `drawDecor` (3) with `depth=0`, `badNums=0`.
+  - Stage 4 save JSON backward compatibility verified (missing `economy` block loads clean defaults without losing data).
+  - Full loop verified: Harvest Crate (`+125g`), sell (`+12g`), buy & craft treats (`×2`), House Lv 2→3 (`+10%` sell bonus exact: `25 → 28g`), Incubator Lv 2→3, all 3 decor unlocked, `Sunberry Treat` (`+2` bond), `Hearth Ember` (`-20s` off `ember` egg).
+
+---
+
+## 3.8 Stage 6 Implementation Audit (Living Island Atmosphere, Daily Tasks, Treasure Hunt & Travel)
+
+- **Dynamic Time-of-Day & Ambient Wildlife (`renderer.js`, `economy.js`, `ui.js`, `main.js`):** 4 lighting modes (`auto`, `day`, `golden`, `twilight`) toggled via Menu (`#time-mode-btn`) and persisted in `save.living.timeMode`. Auto cycles gently over `180s`; Day/Golden render 8 fluttering meadow butterflies; Golden/Twilight render 18 pulsing fireflies around the pond & meadow. All lighting washes stay readable on mobile screens.
+- **Daily Sanctuary Task Board (`panels.js`, `save.js`, `economy.js`, `ui.js`, `main.js`):** Upgraded `signpost` (`Sanctuary Trail Board`) & Menu shortcut open 3 deterministic rotating daily tasks (from 6 templates covering foraging, petting/treats, market sales/crates, `350`-step strolling, landmark visits, and treasure hunting). Includes progress bars, claimable `!` HUD badge integration, Day Streak counter (consecutive-day tracking), and free `New Daily Tasks` refresh after claiming 3/3.
+- **Companion Treasure Hunt (`ui.js`, `economy.js`, `save.js`):** Owned creatures gain a **`Sniff Treasure`** fetch button (`12s` cooldown) granting `round(18 * bondMult * houseMult)` coins (`1×` / `1.25×` / `1.5×` / `2×` by Stage 4 bond tier), 1 random forage resource, `+10% XP`, love burst, and `'hunt'` task progress.
+- **Fast Travel & Safe Reset (`panels.js`, `economy.js`, `ui.js`, `main.js`, `index.html`):** 5 collision-free Fast Travel waypoints (`plaza`, `cottage`, `hatchery`, `shrine`, `waterfall` adjusted to `(960, 704)` after pond-edge test catch) inside the Task Board modal, plus a two-step **`Reset Progress`** button in Menu (tap 1 arms confirmation for `4.5s`, tap 2 resets save & re-syncs fresh daily tasks).
+- **Stage 6 Verification Results:**
+  - `vm.Script` syntax check passed on all 13 JS modules and all 13 inline scripts in `pocket-heist-stage6.html` (`336,274` B, `10,134` L).
+  - All 5 Fast Travel waypoints verified inside island (`margin=24`), outside pond (`margin=12`), and collision-free (`delta < 1.5`).
+  - Stage 5 save JSON backward compatibility verified (missing `living` block loads clean defaults without data loss).
+  - Daily tasks, consecutive-day streak (`1 → 2`), free refresh after `3/3`, `Sniff Treasure` scaling (`18 × 1.5 × 1.1 = 30g`) & cooldown, Task Board & Fast Travel routing, Time-of-Day toggle, and two-step Reset safety all passed.
+  - Renderer verified across all 4 lighting moods (`auto`, `day`, `golden`, `twilight`) and 6 full `main.js` frames (`depth=0`, `badNums=0`).
+  - `compile_applet` succeeded cleanly (`Build succeeded - the applet is compiled`).
+  - **Not tested:** Visual layout/animations, audio playback, and touch ergonomics on Android emulator/device or desktop Chrome.
+
+---
+
 ## 4. Incomplete Work, Disconnected Hooks & Missing Features
 
 ### 4.1 Implemented but Disconnected / Unused
@@ -241,15 +276,13 @@ All 3 incubator eggs are fully playable, persisted in `PHSave` (`'ph_save_v1'`, 
 - **Unused Android/Gradle dependencies (`app/build.gradle.kts`):** `firebase-ai`, `firebase-appcheck-recaptcha`, `firebase-appcheck-debug`, `androidx-room-*`, `retrofit`, `moshi`, `okhttp`, and `material-icons-*` are active dependencies in Gradle, yet `MainActivity.kt` uses none of them. No `google-services.json` is present.
 
 ### 4.2 Remaining QA Notes / Minor Limitations
-- **Manual visual/audio/touch QA unverified:** No Android emulator or ADB is available in this environment; all Stage 1–4 visual animations, Web Audio chimes, and mobile touch ergonomics need real-device/browser review.
+- **Manual visual/audio/touch QA unverified:** No Android emulator or ADB is available in this environment; all Stage 1–6 visual animations, lighting moods, Web Audio chimes, and mobile touch ergonomics need real-device/browser review.
 - **Session-only camera & position:** Player world position and manual zoom level remain session-only (not stored in `PHSave`).
 - **`creatures.js` / `world.js` separation order:** `player.update` applies `creatures.resolvePlayerSeparation` **before** `world.resolveCollisions` (no second pass), so extreme corner pinches between a creature and wall could briefly nudge toward the wall then resolve against the collider.
 - **Undiscovered Sanctuary card preview:** Tapping an undiscovered (`?`) card inside the Sanctuary Journal opens the full creature detail modal (with `"Find Egg at Hatchery"` shortcut), which reveals its name and lore before discovery in the wild.
 
-### 4.3 Intentionally Deferred Gameplay Systems (Stage 5+)
+### 4.3 Intentionally Deferred Gameplay Systems (Stage 7+)
 - **Battles / combat:** None implemented.
-- **Shop / economy balancing:** Coins and XP are earned from hatching eggs, petting, and milestones, with no spending/shop loop yet.
-- **Base building / upgrades:** Timberveil Cottage and Egg Incubation Station are non-upgradable static structures.
 - **Raiding:** None implemented.
 - **Multiplayer / networking / backend:** None implemented (no `INTERNET` permission in `AndroidManifest.xml`, Firestore/Auth dependencies commented out).
 
@@ -257,25 +290,29 @@ All 3 incubator eggs are fully playable, persisted in `PHSave` (`'ph_save_v1'`, 
 
 ## 5. Source & Build Consistency
 
-- **Authoritative Source:** `app/src/main/assets/pocket_heist/` (`index.html`, `css/style.css`, and 11 files under `js/`).
-- **HTML Module Load Order (`index.html:160-170`):** Classic `<script>` tags (works on both `file://` and `http://` without CORS/ESM issues):
+- **Authoritative Source:** `app/src/main/assets/pocket_heist/` (`index.html`, `css/style.css`, and 13 files under `js/`).
+- **HTML Module Load Order (`index.html:168-180`):** Classic `<script>` tags (works on both `file://` and `http://` without CORS/ESM issues):
   1. `js/config.js` → `PHConfig`
   2. `js/save.js` → `PHSave`
-  3. `js/world.js` → `PHWorld`
-  4. `js/creatures.js` → `PHCreatures`
-  5. `js/player.js` → `PHPlayer`
-  6. `js/audio.js` → `PHAudio`
-  7. `js/sprites.js` → `PHSprites`
-  8. `js/renderer.js` → `PHRenderer`
-  9. `js/input.js` → `PHInput`
-  10. `js/ui.js` → `PHUI`
-  11. `js/main.js` → bootstrap + `window.PocketHeistApp`
-- **Android Loading Mechanism:** `MainActivity.kt:40` loads `file:///android_asset/pocket_heist/index.html` directly from APK assets. It does **not** load either root standalone HTML file.
+  3. `js/economy.js` → `PHEconomy`
+  4. `js/world.js` → `PHWorld`
+  5. `js/creatures.js` → `PHCreatures`
+  6. `js/player.js` → `PHPlayer`
+  7. `js/audio.js` → `PHAudio`
+  8. `js/sprites.js` → `PHSprites`
+  9. `js/renderer.js` → `PHRenderer`
+  10. `js/input.js` → `PHInput`
+  11. `js/panels.js` → `PHPanels`
+  12. `js/ui.js` → `PHUI`
+  13. `js/main.js` → bootstrap + `window.PocketHeistApp`
+- **Android Loading Mechanism:** `MainActivity.kt:40` loads `file:///android_asset/pocket_heist/index.html` directly from APK assets. It does **not** load any root standalone HTML file.
 - **Standalone Bundle Comparison (verified byte-for-byte):**
   - `pocket-heist-stage1.html` (137,811 B, 4,376 lines): **ARCHIVED SNAPSHOT** — preserved untouched.
   - `pocket-heist-stage2.html` (180,243 B, 5,657 lines): **ARCHIVED SNAPSHOT** — preserved untouched (Stage 2 + `js/save.js`).
   - `pocket-heist-stage3.html` (208,748 B, 6,488 lines): **ARCHIVED SNAPSHOT** — preserved untouched (Stage 3 Egg Hatching Flow).
-  - `pocket-heist-stage4.html` (245,983 B, 7,622 lines): **CURRENT** — generated from latest Stage 4 source; exact byte-for-byte match with `css/style.css` and all 11 JS modules, with zero leftover local `css/`/`js/` links and all 11 inline `<script>` blocks passing `vm.Script` syntax checks.
+  - `pocket-heist-stage4.html` (245,983 B, 7,622 lines): **ARCHIVED SNAPSHOT** — preserved untouched (Stage 4 Creature Collection & Sanctuary).
+  - `pocket-heist-stage5.html` (304,028 B, 9,260 lines): **ARCHIVED SNAPSHOT** — preserved untouched (Stage 5 Economy, Foraging & Upgrades).
+  - `pocket-heist-stage6.html` (336,274 B, 10,134 lines): **CURRENT** — generated from latest Stage 6 source; exact byte-for-byte match with `css/style.css` and all 13 JS modules, with zero leftover local `css/`/`js/` links and all 13 inline `<script>` blocks passing `vm.Script` syntax checks.
 - **Missing/Outdated Assets:** No broken runtime asset links exist. The only unreferenced image is the reference JPEG in `public/assets/aistudio/`.
 
 ---
@@ -313,24 +350,30 @@ Because no `.git/` repository exists in this workspace, **exact commit history c
   - **Build check:** `compile_applet` succeeded cleanly.
 - **Completed in Stage 4 — Creature Collection & Sanctuary (verified via headless Node/vm suite, bundle check, and `compile_applet`):**
   - **Exact files modified (10):** `metadata.json`, `app/src/main/assets/pocket_heist/index.html`, `app/src/main/assets/pocket_heist/css/style.css`, `app/src/main/assets/pocket_heist/js/save.js`, `js/audio.js`, `js/creatures.js`, `js/sprites.js`, `js/renderer.js`, `js/ui.js`, `js/main.js`.
-  - **Standalone build generated:** `pocket-heist-stage4.html` (`245,983` B, `7,622` lines; `pocket-heist-stage1.html`, `pocket-heist-stage2.html`, and `pocket-heist-stage3.html` preserved untouched).
+  - **Standalone build generated:** `pocket-heist-stage4.html` (`245,983` B, `7,622` lines; `stage1`–`stage3` preserved untouched).
+- **Completed in Stage 5 — Economy, Foraging & Sanctuary Upgrades (verified via headless Node/vm suite, bundle check):**
+  - **Created (2):** `app/src/main/assets/pocket_heist/js/economy.js`, `js/panels.js`.
+  - **Modified (9):** `index.html`, `css/style.css`, `js/save.js`, `js/audio.js`, `js/world.js`, `js/sprites.js`, `js/renderer.js`, `js/ui.js`, `js/main.js`.
+  - **Standalone build generated:** `pocket-heist-stage5.html` (`304,028` B, `9,260` lines; `stage1`–`stage4` preserved untouched).
+- **Completed in Stage 6 — Living Island Atmosphere, Daily Tasks, Treasure Hunt & Travel (verified via headless Node/vm suite, bundle check, and `compile_applet`):**
+  - **Modified (10):** `metadata.json`, `app/src/main/assets/pocket_heist/index.html`, `css/style.css`, `js/economy.js`, `js/save.js`, `js/audio.js`, `js/renderer.js`, `js/panels.js`, `js/ui.js`, `js/main.js` (fixed `waterfall` fast-travel waypoint to `(960, 704)` off pond edge).
+  - **Standalone build generated:** `pocket-heist-stage6.html` (`336,274` B, `10,134` lines; `stage1`–`stage5` preserved untouched).
   - **Build check:** `compile_applet` succeeded cleanly.
 - **Unfinished / pending manual review:**
-  - Visual, audio, and touch QA on Android streaming emulator / physical device / desktop Chrome.
-  - Remaining roadmap items below.
+  - Visual, audio, lighting, and touch QA on Android streaming emulator / physical device / desktop Chrome.
+  - Remaining Stage 7+ roadmap items below.
 
 ---
 
-## 7. Recommended Next Development Stage
+## 7. Completed Stages & Remaining Roadmap (Stage 7+)
 
-**Recommended Next Step: Stage 5 — Economy / Foraging & Sanctuary Upgrades (or Cohesive Art Pass)**
-
-1. ~~**Pre-Stage 3 Cleanup (small):**~~ **DONE** — Updated stale Stage 1 text across source and `metadata.json`; retained `pocket-heist-stage1.html` as an archived snapshot.
-2. ~~**Client-side Save Layer (`js/save.js`):**~~ **DONE** — Versioned `localStorage` persistence (`'ph_save_v1'`, schema `v1`) wired into `main.js` and `ui.js`.
-3. ~~**Stage 3 — Egg Hatching Flow:**~~ **DONE** — Full 4-state incubation/hatching loop (`idle` → `incubating` → `ready` → `hatched`), `Warm (-10s)` boost, live countdowns, immediate-commit animated hatch celebration, coin/XP rewards with level-up rollover, in-world state visuals & `"Hatch Egg!"` prompt, audio cues, and `pocket-heist-stage3.html`.
-4. ~~**Stage 4 — Creature Collection & Sanctuary:**~~ **DONE** — Sanctuary Journal (`All`/`Hatched`/`Wild` tabs, silhouettes, ownership badges), live HUD alert badge, bonding/petting with cooldown & tiers (`Newborn → Soulbound`), active walking companion AI + world crests/aura, 3 claimable milestones, backward-compatible `sanctuary` save data, sprite evaluation, and `pocket-heist-stage4.html`.
-5. **Next Unfinished Task — Stage 5 (Choose Direction After Review):**
-   - **Option A — Cozy Economy & Upgrades:** Give earned coins a clear purpose (foraging spots, egg warmers/speed boosts, cottage/hatchery visual upgrades, or sanctuary decor items).
-   - **Option B — Cohesive Sprite / Art Pass:** If moving beyond procedural Canvas/SVG, produce a unified sprite sheet for ground, buildings, Scout, and all 3 creatures via `PHSprites.registerSprite` so art style stays consistent across the entire island.
-
-Defer battles, raiding, and multiplayer (along with Firebase Auth/Firestore) until Stage 4 is reviewed on mobile and desktop and the Stage 5 direction is confirmed.
+1. ~~**Pre-Stage 3 Cleanup**~~ — **DONE**
+2. ~~**Client-side Save Layer (`js/save.js`)**~~ — **DONE**
+3. ~~**Stage 3 — Egg Hatching Flow**~~ — **DONE** (`pocket-heist-stage3.html`)
+4. ~~**Stage 4 — Creature Collection & Sanctuary**~~ — **DONE** (`pocket-heist-stage4.html`)
+5. ~~**Stage 5 — Cozy Economy, Foraging & Upgrades**~~ — **DONE** (`pocket-heist-stage5.html`)
+6. ~~**Stage 6 — Living Island, Daily Tasks, Treasure Hunt & Travel**~~ — **DONE** (`pocket-heist-stage6.html`)
+7. **Deferred / Future — Stage 7+ (Stop & Review First):**
+   - Device/browser visual, audio, and touch QA pass across Stages 1–6.
+   - Optional cohesive sprite/art pass via `PHSprites.registerSprite`.
+   - Battles/combat, raiding, and multiplayer/cloud sync (would require Firebase Auth/Firestore & network permissions).

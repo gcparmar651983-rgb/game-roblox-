@@ -7,7 +7,7 @@
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
   />
   <meta name="theme-color" content="#1b5e6b" />
-  <title>Pocket Heist — Stage 4 Sanctuary</title>
+  <title>Pocket Heist — Stage 6 Living Island</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -50,7 +50,7 @@
 
       <div class="brand-chip" aria-hidden="true">
         <span class="brand-title">POCKET HEIST</span>
-        <span class="brand-sub">STAGE 4 • SUNMEADOW ISLE</span>
+        <span class="brand-sub">STAGE 6 • SUNMEADOW ISLE</span>
       </div>
 
       <nav class="hud-actions" aria-label="Game shortcuts">
@@ -135,9 +135,9 @@
               </svg>
             </div>
             <div>
-              <span class="modal-badge">STAGE 4 PROTOTYPE</span>
+              <span class="modal-badge">STAGE 6 PROTOTYPE</span>
               <h2 id="menu-title" class="modal-title">Pocket Heist Menu</h2>
-              <p class="modal-subtitle">World exploration &amp; display options</p>
+              <p class="modal-subtitle">Atmosphere, travel &amp; display options</p>
             </div>
           </div>
           <button id="menu-close" class="close-btn" type="button" aria-label="Close menu">
@@ -150,15 +150,18 @@
         <div class="menu-grid">
           <button id="toggle-sound-menu-btn" class="menu-action-btn" type="button">Sound: On</button>
           <button id="toggle-touch-btn" class="menu-action-btn" type="button">Touch Pad: Shown</button>
+          <button id="time-mode-btn" class="menu-action-btn" type="button">Time: Auto</button>
+          <button id="open-tasks-btn" class="menu-action-btn" type="button">Daily Task Board</button>
           <button id="zoom-out-btn" class="menu-action-btn" type="button">Zoom Out</button>
           <button id="zoom-in-btn" class="menu-action-btn" type="button">Zoom In</button>
           <button id="reset-pos-btn" class="menu-action-btn primary" type="button">Return to Central Plaza</button>
+          <button id="reset-save-btn" class="menu-action-btn btn-danger" type="button">Reset Progress</button>
         </div>
 
         <div class="controls-note">
           <strong>Desktop:</strong> WASD or Arrow keys to move • E or Space to interact • Esc to close.<br />
           <strong>Mobile:</strong> Drag the left joystick to walk • Tap the glowing right button (or the floating label) to inspect nearby landmarks.<br />
-          <strong>Stage 4 Scope:</strong> World exploration, 3 sanctuary creatures (Fernpip, Bramblefox, Tempestlynx), interactive egg incubation &amp; hatching, Sanctuary Journal, bonding/petting, active walking companions, and collection milestones. Battles, shop economy, raids, and multiplayer arrive in later stages.
+          <strong>Stage 6 Scope:</strong> Sunmeadow Isle with dynamic Day/Golden/Twilight cycle, butterflies &amp; fireflies, 3 creatures, hatching, Sanctuary bonding &amp; Sniff Treasure fetch, foraging, Meadow Market, upgrades, decor, Daily Task Board with streaks, Fast Travel, and safe progress reset.
         </div>
       </div>
     </div>
@@ -167,6 +170,7 @@
   <!-- Modular game scripts loaded in clean dependency order (works on file:// and http://) -->
   <script src="js/config.js"></script>
   <script src="js/save.js"></script>
+  <script src="js/economy.js"></script>
   <script src="js/world.js"></script>
   <script src="js/creatures.js"></script>
   <script src="js/player.js"></script>
@@ -174,6 +178,7 @@
   <script src="js/sprites.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/input.js"></script>
+  <script src="js/panels.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
 </body>

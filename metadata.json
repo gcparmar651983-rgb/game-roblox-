@@ -1,6 +1,6 @@
 {
   "name": "Pocket Heist",
-  "description": "Stage 4 playable fantasy island prototype featuring Sunmeadow Isle, 3 original creatures (Fernpip, Bramblefox, Tempestlynx), interactive egg incubation & hatching, and the Sanctuary Journal with creature ownership, bonding/petting, active walking companions, milestones, and offline-safe localStorage persistence.",
+  "description": "Stage 6 playable fantasy island prototype featuring Sunmeadow Isle with dynamic Day/Golden/Twilight lighting, ambient butterflies & fireflies, 3 original creatures (Fernpip, Bramblefox, Tempestlynx), egg hatching, Sanctuary bonding & Sniff Treasure fetch, renewable foraging, Meadow Market shop/crafting/decor, Cottage & Hatchery upgrades, Daily Task Board with streaks, Fast Travel, and safe localStorage persistence.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

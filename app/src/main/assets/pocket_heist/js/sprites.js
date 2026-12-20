@@ -228,7 +228,8 @@
   }
 
   // ---------- PLAYER HOUSE / BASE ----------
-  function drawHouse(ctx, b, time, highlighted) {
+  function drawHouse(ctx, b, time, highlighted, upgradeLevel) {
+    const level = upgradeLevel || 1;
     drawOrFallback(ctx, 'house', b.x, b.y, 260, 230, () => {
       const x = b.x;
       const y = b.y;
@@ -473,12 +474,96 @@
       ctx.lineWidth = 1.6;
       ctx.strokeRect(lx - 4, ly - 5, 8, 10);
 
+      // Level 2+: Garden Extension — side flower beds & festive eaves bunting
+      if (level >= 2) {
+        [-106, 106].forEach((fx) => {
+          roundedRect(ctx, x + fx - 14, y - 34, 28, 12, 4);
+          ctx.fillStyle = '#7E5028';
+          ctx.fill();
+          ctx.strokeStyle = '#382211';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.fillStyle = '#4F9E3C';
+          ctx.beginPath();
+          ctx.arc(x + fx - 6, y - 34, 6, 0, Math.PI * 2);
+          ctx.arc(x + fx + 4, y - 35, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = fx < 0 ? '#FF9EB8' : '#FFE46B';
+          ctx.beginPath();
+          ctx.arc(x + fx - 6, y - 36, 2.8, 0, Math.PI * 2);
+          ctx.arc(x + fx + 5, y - 36, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.strokeStyle = '#5B3418';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x - 104, y - 92);
+        ctx.quadraticCurveTo(x, y - 76, x + 104, y - 92);
+        ctx.stroke();
+        const flags = ['#FFE066', '#F479A8', '#7ADCF5', '#A8EE78', '#FFB35C'];
+        for (let i = 0; i < 7; i++) {
+          const t = (i + 1) / 8;
+          const bx = x - 104 + t * 208;
+          const by = (1 - t) * (1 - t) * (y - 92) + 2 * (1 - t) * t * (y - 76) + t * t * (y - 92);
+          ctx.fillStyle = flags[i % flags.length];
+          ctx.beginPath();
+          ctx.moveTo(bx - 5, by);
+          ctx.lineTo(bx + 5, by);
+          ctx.lineTo(bx, by + 10);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Level 3: Sunhearth Lodge — left porch lantern, warm aura & golden roof crest
+      if (level >= 3) {
+        const l2x = x - 31;
+        const l2y = y - 62;
+        const l2Glow = ctx.createRadialGradient(l2x, l2y, 2, l2x, l2y, 34);
+        l2Glow.addColorStop(0, 'rgba(255, 224, 128, 0.58)');
+        l2Glow.addColorStop(1, 'rgba(255, 200, 80, 0)');
+        ctx.fillStyle = l2Glow;
+        ctx.beginPath();
+        ctx.arc(l2x, l2y, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFE88A';
+        ctx.fillRect(l2x - 4, l2y - 5, 8, 10);
+        ctx.strokeStyle = '#3D2715';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(l2x - 4, l2y - 5, 8, 10);
+
+        const cPulse = 0.5 + 0.5 * Math.sin(time * 3.4);
+        const crestGlow = ctx.createRadialGradient(x, y - 178, 2, x, y - 178, 28 + cPulse * 6);
+        crestGlow.addColorStop(0, 'rgba(255, 236, 130, 0.65)');
+        crestGlow.addColorStop(1, 'rgba(255, 200, 60, 0)');
+        ctx.fillStyle = crestGlow;
+        ctx.beginPath();
+        ctx.arc(x, y - 178, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFF09E';
+        ctx.strokeStyle = '#6B4208';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 196);
+        ctx.lineTo(x + 6, y - 181);
+        ctx.lineTo(x + 14, y - 178);
+        ctx.lineTo(x + 6, y - 174);
+        ctx.lineTo(x, y - 166);
+        ctx.lineTo(x - 6, y - 174);
+        ctx.lineTo(x - 14, y - 178);
+        ctx.lineTo(x - 6, y - 181);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
       ctx.restore();
     });
   }
 
   // ---------- EGG INCUBATOR STATION ----------
-  function drawIncubator(ctx, b, time, highlighted, eggStates) {
+  function drawIncubator(ctx, b, time, highlighted, eggStates, upgradeLevel) {
+    const level = upgradeLevel || 1;
     drawOrFallback(ctx, 'incubator', b.x, b.y, 270, 220, () => {
       const x = b.x;
       const y = b.y;
@@ -649,11 +734,47 @@
       ctx.lineTo(x, spireY + 15);
       ctx.lineTo(x - 11, spireY);
       ctx.closePath();
-      ctx.fillStyle = '#6BE3FF';
+      ctx.fillStyle = level >= 3 ? '#FFE478' : '#6BE3FF';
       ctx.fill();
-      ctx.strokeStyle = '#184A84';
+      ctx.strokeStyle = level >= 3 ? '#7A4C06' : '#184A84';
       ctx.lineWidth = 2;
       ctx.stroke();
+
+      // Level 2+: Crystal Warmers — twin hovering crystal sconces on pillars
+      if (level >= 2) {
+        const hover = Math.sin(time * 3.8) * 3;
+        [-70, 70].forEach((ox) => {
+          const cx = x + ox;
+          const cy = y - 82 + hover * (ox < 0 ? 1 : -1);
+          const cg = ctx.createRadialGradient(cx, cy, 1, cx, cy, 20);
+          cg.addColorStop(0, level >= 3 ? 'rgba(255, 228, 120, 0.7)' : 'rgba(130, 236, 255, 0.7)');
+          cg.addColorStop(1, 'rgba(80, 200, 255, 0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 10);
+          ctx.lineTo(cx + 6, cy);
+          ctx.lineTo(cx, cy + 9);
+          ctx.lineTo(cx - 6, cy);
+          ctx.closePath();
+          ctx.fillStyle = level >= 3 ? '#FFF09E' : '#9BF2FF';
+          ctx.fill();
+          ctx.strokeStyle = level >= 3 ? '#7A4C06' : '#16528A';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        });
+      }
+
+      // Level 3: Sunhearth Canopy — radiant golden halo behind spire
+      if (level >= 3) {
+        ctx.strokeStyle = `rgba(255, 226, 110, ${0.45 + pulse * 0.4})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(x, spireY, 24 + pulse * 4, 8 + pulse * 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.fillStyle = 'rgba(255,255,255,0.65)';
       ctx.beginPath();
       ctx.moveTo(x, spireY - 15);
@@ -1910,6 +2031,260 @@
     }
   }
 
+  // ---------- STAGE 5 FORAGING NODES ----------
+  function drawForageNode(ctx, node, time, highlighted, isReady) {
+    const x = node.x;
+    const y = node.y;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 3.8 + x * 0.02);
+    ctx.save();
+
+    // Soft ground shadow
+    ctx.fillStyle = 'rgba(26, 44, 20, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 2, 22, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isReady) {
+      const glowColor =
+        node.resourceId === 'berries'
+          ? 'rgba(244, 114, 142,'
+          : node.resourceId === 'dew'
+            ? 'rgba(98, 224, 255,'
+            : node.resourceId === 'shards'
+              ? 'rgba(130, 186, 255,'
+              : 'rgba(255, 224, 102,';
+      const g = ctx.createRadialGradient(x, y - 10, 2, x, y - 10, 28 + pulse * 6);
+      g.addColorStop(0, `${glowColor} ${0.42 + pulse * 0.22})`);
+      g.addColorStop(1, `${glowColor} 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y - 10, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (highlighted) {
+      ctx.strokeStyle = isReady ? 'rgba(255, 238, 128, 0.92)' : 'rgba(220, 226, 208, 0.65)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 1, 24, 10, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (node.resourceId === 'berries') {
+      ctx.fillStyle = isReady ? '#4B963B' : '#4E7342';
+      ctx.strokeStyle = '#213B19';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x - 10, y - 8, 10, 0, Math.PI * 2);
+      ctx.arc(x + 10, y - 7, 9, 0, Math.PI * 2);
+      ctx.arc(x, y - 14, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (isReady) {
+        ctx.fillStyle = '#E6496C';
+        [[-7, -11], [6, -13], [1, -6], [-2, -19], [10, -7]].forEach(([ox, oy]) => {
+          ctx.beginPath();
+          ctx.arc(x + ox, y + oy, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFACC0';
+          ctx.beginPath();
+          ctx.arc(x + ox - 1, y + oy - 1, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#E6496C';
+        });
+      }
+    } else if (node.resourceId === 'dew') {
+      ctx.fillStyle = '#8B9A94';
+      ctx.strokeStyle = '#33403C';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 3, 18, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isReady ? '#45C8F5' : '#356E80';
+      ctx.beginPath();
+      ctx.ellipse(x, y - 5, 13, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (isReady) {
+        const dropY = y - 16 + Math.sin(time * 4.2) * 3;
+        ctx.fillStyle = '#9BF0FF';
+        ctx.strokeStyle = '#1B5E7A';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x, dropY - 9);
+        ctx.quadraticCurveTo(x + 7, dropY + 1, x, dropY + 6);
+        ctx.quadraticCurveTo(x - 7, dropY + 1, x, dropY - 9);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (node.resourceId === 'shards') {
+      ctx.fillStyle = '#757B84';
+      ctx.strokeStyle = '#2F3238';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 2, 16, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      const sH = isReady ? 1 : 0.45;
+      ctx.fillStyle = isReady ? '#78C8FF' : '#537394';
+      ctx.strokeStyle = '#1B3F72';
+      ctx.beginPath();
+      ctx.moveTo(x - 6, y - 4);
+      ctx.lineTo(x - 10, y - 19 * sH);
+      ctx.lineTo(x - 1, y - 24 * sH);
+      ctx.lineTo(x + 5, y - 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isReady ? '#BDF0FF' : '#6A8AA8';
+      ctx.beginPath();
+      ctx.moveTo(x + 1, y - 3);
+      ctx.lineTo(x + 7, y - 18 * sH);
+      ctx.lineTo(x + 13, y - 12 * sH);
+      ctx.lineTo(x + 10, y - 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = isReady ? '#F5C445' : '#69994A';
+      ctx.strokeStyle = '#3B5C1A';
+      ctx.lineWidth = 1.6;
+      const sc = isReady ? 1 + pulse * 0.1 : 0.58;
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2 + 0.4;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(ang) * 7 * sc, y - 8 + Math.sin(ang) * 5 * sc, 5.8 * sc, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = isReady ? '#FFF4A8' : '#85B362';
+      ctx.beginPath();
+      ctx.arc(x, y - 8, 2.8 * sc, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (isReady) {
+      const sy = y - 28 + Math.sin(time * 4.5 + x) * 2.5;
+      ctx.fillStyle = '#FFF6B8';
+      ctx.beginPath();
+      ctx.arc(x + 12, sy, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // ---------- STAGE 5 UNLOCKABLE ISLAND DECOR ----------
+  function drawDecor(ctx, decor, time) {
+    const x = decor.x;
+    const y = decor.y;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 3.0 + x * 0.01);
+    ctx.save();
+
+    if (decor.id === 'lantern_arch') {
+      // Warm fairy lantern posts & string glow across northern plaza edge
+      const posts = [
+        [x - 74, y + 6],
+        [x + 74, y + 6],
+      ];
+      ctx.strokeStyle = '#4E3118';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(posts[0][0], posts[0][1] - 32);
+      ctx.quadraticCurveTo(x, y - 42, posts[1][0], posts[1][1] - 32);
+      ctx.stroke();
+      for (let i = 0; i < 5; i++) {
+        const t = (i + 1) / 6;
+        const lx = posts[0][0] + t * (posts[1][0] - posts[0][0]);
+        const ly = (1 - t) * (1 - t) * (posts[0][1] - 32) + 2 * (1 - t) * t * (y - 42) + t * t * (posts[1][1] - 32);
+        const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, 14 + pulse * 3);
+        lg.addColorStop(0, 'rgba(255, 232, 128, 0.7)');
+        lg.addColorStop(1, 'rgba(255, 195, 65, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFE88A';
+        ctx.beginPath();
+        ctx.arc(lx, ly + 2, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      posts.forEach(([px, py]) => {
+        ctx.fillStyle = '#734824';
+        ctx.strokeStyle = '#331F0E';
+        ctx.lineWidth = 1.8;
+        roundedRect(ctx, px - 4, py - 36, 8, 38, 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    } else if (decor.id === 'picnic_blanket') {
+      // Checkered woven blanket + teapot + berry bowl
+      ctx.translate(x, y);
+      ctx.fillStyle = 'rgba(28, 48, 22, 0.18)';
+      roundedRect(ctx, -34, -18, 68, 38, 6);
+      ctx.fill();
+      ctx.fillStyle = '#FAF2DE';
+      ctx.strokeStyle = '#7E2E2B';
+      ctx.lineWidth = 2;
+      roundedRect(ctx, -32, -20, 64, 36, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(218, 78, 86, 0.72)';
+      ctx.fillRect(-30, -10, 60, 8);
+      ctx.fillRect(-18, -18, 12, 32);
+      ctx.fillRect(8, -18, 12, 32);
+      // Teapot & berries
+      ctx.fillStyle = '#F0FAFF';
+      ctx.strokeStyle = '#2B5E75';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(-8, -4, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#E0526F';
+      ctx.beginPath();
+      ctx.arc(10, 0, 3.5, 0, Math.PI * 2);
+      ctx.arc(15, -2, 3.2, 0, Math.PI * 2);
+      ctx.arc(12, 4, 3.0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (decor.id === 'wind_chimes') {
+      // Shimmering azure crystal chimes arch beside dock
+      const sway = Math.sin(time * 2.6) * 2.5;
+      ctx.fillStyle = '#734824';
+      ctx.strokeStyle = '#311E0F';
+      ctx.lineWidth = 1.8;
+      roundedRect(ctx, x - 20, y - 46, 6, 48, 2);
+      ctx.fill();
+      ctx.stroke();
+      roundedRect(ctx, x + 14, y - 46, 6, 48, 2);
+      ctx.fill();
+      ctx.stroke();
+      roundedRect(ctx, x - 24, y - 48, 48, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+      [-10, 0, 10].forEach((ox, i) => {
+        const len = i === 1 ? 22 : 17;
+        const cg = ctx.createRadialGradient(x + ox + sway, y - 40 + len, 1, x + ox + sway, y - 40 + len, 12);
+        cg.addColorStop(0, `rgba(128, 238, 255, ${0.45 + pulse * 0.3})`);
+        cg.addColorStop(1, 'rgba(90, 210, 255, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(x + ox + sway, y - 40 + len, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#8BEBFF';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + ox, y - 41);
+        ctx.lineTo(x + ox + sway, y - 41 + len);
+        ctx.stroke();
+        ctx.fillStyle = '#C9F8FF';
+        ctx.beginPath();
+        ctx.arc(x + ox + sway, y - 40 + len, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    ctx.restore();
+  }
+
   global.PHSprites = {
     registerSprite,
     drawHouse,
@@ -1919,6 +2294,8 @@
     drawFenceSegment,
     drawPlayer,
     drawCreature,
+    drawForageNode,
+    drawDecor,
   };
 })(window);
 

@@ -6,6 +6,7 @@
   'use strict';
 
   const config = global.PHConfig;
+  const economy = global.PHEconomy;
   const world = global.PHWorld;
   const sprites = global.PHSprites;
   const audio = global.PHAudio;
@@ -15,7 +16,15 @@
   const creatures = global.PHCreatures.createCreatures(world);
   const player = global.PHPlayer.createPlayer(config, world, creatures);
   const incubatorDef = world.INTERACTION_TARGETS.find((t) => t.id === 'egg_incubator');
+  const houseDef = world.INTERACTION_TARGETS.find((t) => t.id === 'house_door');
+  const signpostDef = world.INTERACTION_TARGETS.find((t) => t.id === 'signpost');
   const notifiedReady = new Set();
+
+  // Stage 6: Ensure today's 3 rotating daily tasks are initialized
+  if (economy && economy.getTodayKey && economy.pickDailyTasks && save.syncDailyTasks) {
+    const todayKey = economy.getTodayKey();
+    save.syncDailyTasks(todayKey, economy.pickDailyTasks(todayKey, 0));
+  }
 
   function getEggStates() {
     const out = {};
@@ -68,6 +77,31 @@
     return out;
   }
 
+  function getWorldMeta() {
+    const forageReady = {};
+    const now = Date.now();
+    if (world.FORAGE_NODES) {
+      for (let i = 0; i < world.FORAGE_NODES.length; i++) {
+        const node = world.FORAGE_NODES[i];
+        forageReady[node.id] = now >= save.getForageReadyAt(node.id);
+      }
+    }
+    const decor = {};
+    if (economy && economy.DECOR_ITEMS) {
+      for (let i = 0; i < economy.DECOR_ITEMS.length; i++) {
+        const id = economy.DECOR_ITEMS[i].id;
+        decor[id] = save.hasDecor(id);
+      }
+    }
+    return {
+      houseLevel: save.getUpgradeLevel('house'),
+      incubatorLevel: save.getUpgradeLevel('incubator'),
+      timeMode: save.getTimeMode ? save.getTimeMode() : 'auto',
+      forageReady,
+      decor,
+    };
+  }
+
   const renderer = global.PHRenderer.createRenderer(
     canvas,
     config,
@@ -75,12 +109,57 @@
     sprites,
     creatures,
     getEggStates,
-    getCreatureMeta
+    getCreatureMeta,
+    getWorldMeta
   );
 
   let ui;
   let input;
   let lastTouchShown = null;
+
+  function harvestForageNode(node) {
+    const now = Date.now();
+    const readyAt = save.getForageReadyAt(node.id);
+    if (now < readyAt) {
+      const secs = Math.max(1, Math.ceil((readyAt - now) / 1000));
+      audio.playClick();
+      ui.showToast(`${node.title} is regrowing (${secs}s left)`);
+      return;
+    }
+    const res = economy ? economy.RESOURCES[node.resourceId] : null;
+    if (!res) return;
+    const companionId = save.getActiveCompanion();
+    const matched = companionId && res.affinity && res.affinity.indexOf(companionId) !== -1;
+    const qty = matched ? 2 : 1;
+    save.addResource(node.resourceId, qty);
+    save.setForageReadyAt(node.id, now + node.respawnSeconds * 1000);
+    const mult = economy.getHouseCoinMultiplier(save.getUpgradeLevel('house'));
+    const coins = Math.round(node.baseCoins * mult * (companionId ? 1.25 : 1));
+    const rw = save.awardHatchReward(coins, node.baseXp);
+    ui.syncHudProfile();
+    recordTaskEvent('forage', 1);
+    audio.playForage();
+    if (companionId) creatures.spawnLoveBurst(companionId);
+    const bonusNote = matched ? ' (Companion Bonus!)' : '';
+    ui.showToast(
+      rw.levelsGained > 0
+        ? `+${qty} ${res.shortName}, +${coins}g • Level Up!`
+        : `+${qty} ${res.shortName}, +${coins}g${bonusNote}`
+    );
+    syncNearbyUi();
+  }
+
+  function recordTaskEvent(eventType, amount) {
+    if (!economy || !economy.DAILY_TASKS || !save.addTaskProgress) return;
+    const completed = save.addTaskProgress(eventType, amount, economy.DAILY_TASKS);
+    if (completed.length > 0 && ui) {
+      ui.syncSanctuaryBadge();
+      if (!ui.isModalOpen()) {
+        if (audio.playTaskClaim) audio.playTaskClaim();
+        ui.showToast(`Task Complete: ${completed[0].title}! Visit Trail Board.`);
+      }
+    }
+  }
 
   function triggerInteract() {
     if (ui.isModalOpen()) {
@@ -89,6 +168,10 @@
     }
     if (player.nearestInteractable) {
       input.clearKeys();
+      if (player.nearestInteractable.type === 'forage_node') {
+        harvestForageNode(player.nearestInteractable);
+        return;
+      }
       if (player.nearestInteractable.isCreature) {
         save.recordDiscoveredCreature(player.nearestInteractable.id);
         ui.syncSanctuaryBadge();
@@ -116,9 +199,46 @@
     getCreatureById,
     getAllCreatures: () => creatures.getAll(),
     getIncubatorTarget: () => incubatorDef || null,
+    getHouseTarget: () => houseDef || null,
+    getSignpostTarget: () => signpostDef || null,
     getEggStates,
     onPetCreature: (id) => {
       creatures.spawnLoveBurst(id);
+    },
+    onTaskEvent: (eventType, amount) => {
+      recordTaskEvent(eventType, amount);
+    },
+    onVisitLandmark: (landmarkId) => {
+      if (save.recordVisitedLandmark && save.recordVisitedLandmark(landmarkId)) {
+        recordTaskEvent('visit', 1);
+      }
+    },
+    onTravelTo: (spot) => {
+      if (!spot) return;
+      player.x = spot.x;
+      player.y = spot.y;
+      renderer.recenter(player);
+      syncNearbyUi();
+    },
+    onCycleTimeMode: () => {
+      if (!economy || !economy.TIME_MODES || !save.getTimeMode || !save.setTimeMode) return;
+      const modes = economy.TIME_MODES;
+      const idx = modes.indexOf(save.getTimeMode());
+      const next = modes[(idx + 1) % modes.length];
+      save.setTimeMode(next);
+      const label = (economy.TIME_MODE_LABELS && economy.TIME_MODE_LABELS[next]) || next;
+      ui.showToast(`Island lighting: ${label}`);
+    },
+    onResetSave: () => {
+      save.reset();
+      if (economy && economy.getTodayKey && economy.pickDailyTasks) {
+        const todayKey = economy.getTodayKey();
+        save.syncDailyTasks(todayKey, economy.pickDailyTasks(todayKey, 0));
+      }
+      notifiedReady.clear();
+      player.reset();
+      renderer.recenter(player);
+      syncNearbyUi();
     },
     onCompanionChange: () => {
       syncNearbyUi();
@@ -185,7 +305,12 @@
     const readyNow = hasReadyEgg();
     lastNearbyId = target ? target.id : null;
     lastEggReady = readyNow;
-    const override = target && target.id === 'egg_incubator' && readyNow ? 'Hatch Egg!' : null;
+    let override = null;
+    if (target && target.id === 'egg_incubator' && readyNow) {
+      override = 'Hatch Egg!';
+    } else if (target && target.type === 'forage_node' && Date.now() < save.getForageReadyAt(target.id)) {
+      override = 'Regrowing';
+    }
     ui.setNearbyTarget(target, override);
   }
 
@@ -213,6 +338,8 @@
     }
   }
 
+  let walkAccum = 0;
+
   function frame(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
@@ -221,7 +348,20 @@
     checkReadyEggs(dt);
     const frozen = ui.isModalOpen();
     creatures.update(dt, player, frozen, save.getActiveCompanion());
+    const prevX = player.x;
+    const prevY = player.y;
     player.update(dt, input.getVector(), frozen);
+    if (!frozen) {
+      const moved = Math.hypot(player.x - prevX, player.y - prevY);
+      if (moved > 0.1 && moved < 80) {
+        walkAccum += moved;
+        if (walkAccum >= 25) {
+          const chunk = Math.floor(walkAccum);
+          walkAccum -= chunk;
+          recordTaskEvent('walk', chunk);
+        }
+      }
+    }
 
     const nearbyId = player.nearestInteractable ? player.nearestInteractable.id : null;
     if (nearbyId !== lastNearbyId) {

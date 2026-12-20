@@ -81,6 +81,45 @@
     };
   }
 
+  function sanitizeEconomy(rawEconomy) {
+    const e = rawEconomy && typeof rawEconomy === 'object' && !Array.isArray(rawEconomy)
+      ? rawEconomy
+      : {};
+    const rawUp = e.upgrades && typeof e.upgrades === 'object' && !Array.isArray(e.upgrades)
+      ? e.upgrades
+      : {};
+    return {
+      inventory: sanitizePetMap(e.inventory, 99999),
+      forageReadyAt: sanitizePetMap(e.forageReadyAt, Number.MAX_SAFE_INTEGER),
+      upgrades: {
+        house: Math.floor(clampNumber(rawUp.house, 1, 1, 3)),
+        incubator: Math.floor(clampNumber(rawUp.incubator, 1, 1, 3)),
+      },
+      decor: sanitizeStringList(e.decor),
+      totalEarned: Math.floor(clampNumber(e.totalEarned, 0, 0, 999999999)),
+    };
+  }
+
+  function sanitizeLiving(rawLiving) {
+    const l = rawLiving && typeof rawLiving === 'object' && !Array.isArray(rawLiving)
+      ? rawLiving
+      : {};
+    const tm = l.timeMode;
+    const validTm = tm === 'auto' || tm === 'day' || tm === 'golden' || tm === 'twilight' ? tm : 'auto';
+    return {
+      timeMode: validTm,
+      taskDate: typeof l.taskDate === 'string' ? l.taskDate.slice(0, 16) : '',
+      taskRound: Math.floor(clampNumber(l.taskRound, 0, 0, 999)),
+      tasks: sanitizeStringList(l.tasks).slice(0, 3),
+      taskProgress: sanitizePetMap(l.taskProgress, 99999),
+      claimedTasks: sanitizeStringList(l.claimedTasks),
+      streak: Math.floor(clampNumber(l.streak, 0, 0, 9999)),
+      lastStreakDate: typeof l.lastStreakDate === 'string' ? l.lastStreakDate.slice(0, 16) : '',
+      visitedLandmarks: sanitizeStringList(l.visitedLandmarks).slice(0, 24),
+      lastHuntAt: Math.floor(clampNumber(l.lastHuntAt, 0, 0, Number.MAX_SAFE_INTEGER)),
+    };
+  }
+
   function buildDefaults(config) {
     const hud = (config && config.HUD_INITIAL) || {};
     return {
@@ -99,6 +138,25 @@
         petCounts: {},
         lastPetAt: {},
         claimedMilestones: [],
+      },
+      economy: {
+        inventory: {},
+        forageReadyAt: {},
+        upgrades: { house: 1, incubator: 1 },
+        decor: [],
+        totalEarned: 0,
+      },
+      living: {
+        timeMode: 'auto',
+        taskDate: '',
+        taskRound: 0,
+        tasks: [],
+        taskProgress: {},
+        claimedTasks: [],
+        streak: 0,
+        lastStreakDate: '',
+        visitedLandmarks: [],
+        lastHuntAt: 0,
       },
       updatedAt: 0,
     };
@@ -131,6 +189,8 @@
       hatchedCreatures: hatched,
       eggs: sanitizeEggs(raw.eggs),
       sanctuary,
+      economy: sanitizeEconomy(raw.economy),
+      living: sanitizeLiving(raw.living),
       updatedAt: clampNumber(raw.updatedAt, 0, 0),
     };
   }
@@ -153,6 +213,25 @@
         petCounts: { ...s.sanctuary.petCounts },
         lastPetAt: { ...s.sanctuary.lastPetAt },
         claimedMilestones: s.sanctuary.claimedMilestones.slice(),
+      },
+      economy: {
+        inventory: { ...s.economy.inventory },
+        forageReadyAt: { ...s.economy.forageReadyAt },
+        upgrades: { ...s.economy.upgrades },
+        decor: s.economy.decor.slice(),
+        totalEarned: s.economy.totalEarned,
+      },
+      living: {
+        timeMode: s.living.timeMode,
+        taskDate: s.living.taskDate,
+        taskRound: s.living.taskRound,
+        tasks: s.living.tasks.slice(),
+        taskProgress: { ...s.living.taskProgress },
+        claimedTasks: s.living.claimedTasks.slice(),
+        streak: s.living.streak,
+        lastStreakDate: s.living.lastStreakDate,
+        visitedLandmarks: s.living.visitedLandmarks.slice(),
+        lastHuntAt: s.living.lastHuntAt,
       },
       updatedAt: s.updatedAt,
     };
@@ -256,6 +335,7 @@
         totalXp = Math.min(100, totalXp);
       }
       state.profile.coins = Math.min(999999999, state.profile.coins + cAdd);
+      state.economy.totalEarned = Math.min(999999999, (state.economy.totalEarned || 0) + cAdd);
       state.profile.level += levelsGained;
       state.profile.xpPercent = Math.round(totalXp * 10) / 10;
       save();
@@ -334,6 +414,212 @@
       return true;
     }
 
+    function spendCoins(amount) {
+      const cost = Math.floor(clampNumber(amount, 0, 0, 999999999));
+      if (cost <= 0) return true;
+      if (state.profile.coins < cost) return false;
+      state.profile.coins -= cost;
+      save();
+      return true;
+    }
+
+    function getResourceCount(id) {
+      if (typeof id !== 'string' || !id) return 0;
+      return state.economy.inventory[id] || 0;
+    }
+
+    function addResource(id, delta) {
+      if (typeof id !== 'string' || !id) return 0;
+      const amt = Math.floor(clampNumber(delta, 0, -99999, 99999));
+      const next = Math.max(0, Math.min(99999, (state.economy.inventory[id] || 0) + amt));
+      if (next > 0) state.economy.inventory[id] = next;
+      else delete state.economy.inventory[id];
+      save();
+      return next;
+    }
+
+    function spendResources(costMap) {
+      if (!costMap || typeof costMap !== 'object') return true;
+      const keys = Object.keys(costMap);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const need = Math.floor(clampNumber(costMap[k], 0, 0, 99999));
+        if (need > 0 && (state.economy.inventory[k] || 0) < need) return false;
+      }
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const need = Math.floor(clampNumber(costMap[k], 0, 0, 99999));
+        if (need <= 0) continue;
+        const next = (state.economy.inventory[k] || 0) - need;
+        if (next > 0) state.economy.inventory[k] = next;
+        else delete state.economy.inventory[k];
+      }
+      save();
+      return true;
+    }
+
+    function getForageReadyAt(nodeId) {
+      if (typeof nodeId !== 'string' || !nodeId) return 0;
+      return state.economy.forageReadyAt[nodeId] || 0;
+    }
+
+    function setForageReadyAt(nodeId, ts) {
+      if (typeof nodeId !== 'string' || !nodeId) return false;
+      const clean = Math.floor(clampNumber(ts, 0, 0, Number.MAX_SAFE_INTEGER));
+      if (clean > 0) state.economy.forageReadyAt[nodeId] = clean;
+      else delete state.economy.forageReadyAt[nodeId];
+      return save();
+    }
+
+    function getUpgradeLevel(buildingId) {
+      if (buildingId !== 'house' && buildingId !== 'incubator') return 1;
+      return state.economy.upgrades[buildingId] || 1;
+    }
+
+    function setUpgradeLevel(buildingId, lvl) {
+      if (buildingId !== 'house' && buildingId !== 'incubator') return false;
+      const clean = Math.floor(clampNumber(lvl, 1, 1, 3));
+      state.economy.upgrades[buildingId] = clean;
+      return save();
+    }
+
+    function hasDecor(id) {
+      return typeof id === 'string' && state.economy.decor.indexOf(id) !== -1;
+    }
+
+    function unlockDecor(id) {
+      if (typeof id !== 'string' || !id) return false;
+      if (state.economy.decor.indexOf(id) !== -1) return false;
+      state.economy.decor.push(id);
+      save();
+      return true;
+    }
+
+    function getUnlockedDecor() {
+      return state.economy.decor.slice();
+    }
+
+    function getTimeMode() {
+      return state.living.timeMode || 'auto';
+    }
+
+    function setTimeMode(mode) {
+      if (mode !== 'auto' && mode !== 'day' && mode !== 'golden' && mode !== 'twilight') return false;
+      state.living.timeMode = mode;
+      return save();
+    }
+
+    function syncDailyTasks(dateKey, pickedIds) {
+      if (state.living.taskDate === dateKey && state.living.tasks.length === 3) {
+        return false;
+      }
+      state.living.taskDate = dateKey;
+      state.living.taskRound = 0;
+      state.living.tasks = sanitizeStringList(pickedIds).slice(0, 3);
+      state.living.taskProgress = {};
+      state.living.claimedTasks = [];
+      state.living.visitedLandmarks = [];
+      return save();
+    }
+
+    function refreshDailyTasks(dateKey, pickFn) {
+      if (state.living.claimedTasks.length < state.living.tasks.length) return false;
+      const nextRound = (state.living.taskRound || 0) + 1;
+      state.living.taskDate = dateKey;
+      state.living.taskRound = nextRound;
+      state.living.tasks = sanitizeStringList(pickFn(dateKey, nextRound)).slice(0, 3);
+      state.living.taskProgress = {};
+      state.living.claimedTasks = [];
+      state.living.visitedLandmarks = [];
+      return save();
+    }
+
+    function getTaskProgress(taskId) {
+      if (typeof taskId !== 'string' || !taskId) return 0;
+      return state.living.taskProgress[taskId] || 0;
+    }
+
+    function isTaskClaimed(taskId) {
+      return typeof taskId === 'string' && state.living.claimedTasks.indexOf(taskId) !== -1;
+    }
+
+    function addTaskProgress(eventType, amount, taskDefs) {
+      if (!eventType || !Array.isArray(taskDefs) || amount <= 0) return [];
+      const newlyCompleted = [];
+      let changed = false;
+      for (let i = 0; i < state.living.tasks.length; i++) {
+        const tid = state.living.tasks[i];
+        if (state.living.claimedTasks.indexOf(tid) !== -1) continue;
+        const def = taskDefs.find((d) => d.id === tid);
+        if (!def || def.event !== eventType) continue;
+        const prev = state.living.taskProgress[tid] || 0;
+        if (prev >= def.target) continue;
+        const next = Math.min(def.target, prev + amount);
+        state.living.taskProgress[tid] = next;
+        changed = true;
+        if (prev < def.target && next >= def.target) {
+          newlyCompleted.push(def);
+        }
+      }
+      if (changed) save();
+      return newlyCompleted;
+    }
+
+    function claimDailyTask(taskId, dateKey) {
+      if (typeof taskId !== 'string' || !taskId) return false;
+      if (state.living.tasks.indexOf(taskId) === -1) return false;
+      if (state.living.claimedTasks.indexOf(taskId) !== -1) return false;
+      state.living.claimedTasks.push(taskId);
+      if (dateKey && state.living.claimedTasks.length === state.living.tasks.length && state.living.lastStreakDate !== dateKey) {
+        // Check if yesterday continued streak
+        let nextStreak = 1;
+        if (state.living.lastStreakDate) {
+          const prevMs = Date.parse(state.living.lastStreakDate + 'T00:00:00');
+          const curMs = Date.parse(dateKey + 'T00:00:00');
+          const diffDays = Math.round((curMs - prevMs) / 86400000);
+          if (diffDays === 1) nextStreak = (state.living.streak || 0) + 1;
+          else if (diffDays === 0) nextStreak = Math.max(1, state.living.streak || 1);
+        }
+        state.living.streak = Math.min(9999, nextStreak);
+        state.living.lastStreakDate = dateKey;
+      }
+      save();
+      return true;
+    }
+
+    function getStreak() {
+      return state.living.streak || 0;
+    }
+
+    function recordVisitedLandmark(landmarkId) {
+      if (typeof landmarkId !== 'string' || !landmarkId) return false;
+      if (state.living.visitedLandmarks.indexOf(landmarkId) !== -1) return false;
+      state.living.visitedLandmarks.push(landmarkId);
+      save();
+      return true;
+    }
+
+    function getLastHuntAt() {
+      return state.living.lastHuntAt || 0;
+    }
+
+    function setLastHuntAt(ts) {
+      state.living.lastHuntAt = Math.floor(clampNumber(ts, 0, 0, Number.MAX_SAFE_INTEGER));
+      return save();
+    }
+
+    function getClaimableTaskCount(taskDefs) {
+      if (!Array.isArray(taskDefs)) return 0;
+      let count = 0;
+      for (let i = 0; i < state.living.tasks.length; i++) {
+        const tid = state.living.tasks[i];
+        if (state.living.claimedTasks.indexOf(tid) !== -1) continue;
+        const def = taskDefs.find((d) => d.id === tid);
+        if (def && (state.living.taskProgress[tid] || 0) >= def.target) count += 1;
+      }
+      return count;
+    }
+
     load();
 
     return {
@@ -358,6 +644,30 @@
       recordPet,
       hasClaimedMilestone,
       claimMilestone,
+      spendCoins,
+      getResourceCount,
+      addResource,
+      spendResources,
+      getForageReadyAt,
+      setForageReadyAt,
+      getUpgradeLevel,
+      setUpgradeLevel,
+      hasDecor,
+      unlockDecor,
+      getUnlockedDecor,
+      getTimeMode,
+      setTimeMode,
+      syncDailyTasks,
+      refreshDailyTasks,
+      getTaskProgress,
+      isTaskClaimed,
+      addTaskProgress,
+      claimDailyTask,
+      getStreak,
+      recordVisitedLandmark,
+      getLastHuntAt,
+      setLastHuntAt,
+      getClaimableTaskCount,
     };
   }
 
