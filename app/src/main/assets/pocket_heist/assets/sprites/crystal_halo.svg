@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100" width="180" height="100">
+  <defs>
+    <radialGradient id="ch_glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9cf2ff" stop-opacity="0.58"/>
+      <stop offset="56%" stop-color="#3ebcf5" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#1b77c4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(90 50) scale(1 0.56)">
+    <circle cx="0" cy="0" r="82" fill="url(#ch_glow)"/>
+    <circle cx="0" cy="0" r="64" fill="none" stroke="#9cf2ff" stroke-width="3" stroke-opacity="0.72"/>
+    <circle cx="0" cy="0" r="48" fill="none" stroke="#d8faff" stroke-width="2" stroke-dasharray="9 9" stroke-opacity="0.7"/>
+    <g fill="#c9f7ff" fill-opacity="0.78">
+      <polygon points="0,-72 5,-64 0,-56 -5,-64"/>
+      <polygon points="0,72 5,64 0,56 -5,64"/>
+      <polygon points="-72,0 -64,-5 -56,0 -64,5"/>
+      <polygon points="72,0 64,-5 56,0 64,5"/>
+    </g>
+    <polygon points="0,-38 38,0 0,38 -38,0" fill="none" stroke="#85e7ff" stroke-width="2" stroke-opacity="0.52"/>
+  </g>
+</svg>

@@ -159,41 +159,67 @@
     return canvas;
   }
 
+  // Stage 9 bundled external vector sprites (inlined as data URIs in standalone builds)
+  const EXTERNAL_SPRITE_MANIFEST = {
+    plaza_medallion: 'assets/sprites/plaza_medallion.svg',
+    arena_crest: 'assets/sprites/arena_crest.svg',
+    crystal_halo: 'assets/sprites/crystal_halo.svg',
+    dock_compass: 'assets/sprites/dock_compass.svg',
+  };
+
   function registerAsset(sprites, key, asset) {
     if (!sprites || !asset) return;
     sprites.registerSprite(key, asset);
     if (registered.indexOf(key) === -1) registered.push(key);
   }
 
-  function init(sprites) {
-    if (!sprites || typeof sprites.registerSprite !== 'function') return [];
-    registerAsset(sprites, 'plaza_medallion', buildPlazaMedallion());
-    registerAsset(sprites, 'arena_crest', buildArenaCrest());
-    return registered.slice();
-  }
-
-  function registerExternalSprites(sprites, map) {
+  function registerExternalSprites(sprites, map, onLoaded) {
     if (!sprites || !map || typeof map !== 'object') return [];
-    const loaded = [];
+    const queued = [];
     Object.keys(map).forEach((key) => {
       const src = map[key];
       if (!src) return;
       if (typeof src === 'string' && typeof Image === 'function') {
         const img = new Image();
+        img.onload = () => {
+          // Atomic swap: only replace the working fallback once decoded cleanly
+          if (img.naturalWidth > 0) {
+            registerAsset(sprites, key, img);
+            if (typeof onLoaded === 'function') onLoaded(key, img);
+          }
+        };
+        img.onerror = () => {
+          // Preserve existing canvas/procedural fallback silently
+        };
         img.src = src;
-        registerAsset(sprites, key, img);
-        loaded.push(key);
+        if (img.complete && img.naturalWidth > 0) {
+          registerAsset(sprites, key, img);
+        }
+        queued.push(key);
       } else if (typeof src === 'object') {
         registerAsset(sprites, key, src);
-        loaded.push(key);
+        queued.push(key);
       }
     });
-    return loaded;
+    return queued;
+  }
+
+  function init(sprites, overrideMap) {
+    if (!sprites || typeof sprites.registerSprite !== 'function') return [];
+    // Instant frame-0 canvas fallbacks before external SVGs finish decoding
+    registerAsset(sprites, 'plaza_medallion', buildPlazaMedallion());
+    registerAsset(sprites, 'arena_crest', buildArenaCrest());
+    const manifest = overrideMap && typeof overrideMap === 'object' ? overrideMap : EXTERNAL_SPRITE_MANIFEST;
+    registerExternalSprites(sprites, manifest);
+    return registered.slice();
   }
 
   global.PHArtPack = {
     init,
     registerExternalSprites,
+    getExternalManifest() {
+      return Object.assign({}, EXTERNAL_SPRITE_MANIFEST);
+    },
     getRegisteredKeys() {
       return registered.slice();
     },

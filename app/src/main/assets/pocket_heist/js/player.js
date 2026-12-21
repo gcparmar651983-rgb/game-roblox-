@@ -92,7 +92,7 @@
           this.stepTimer = 0.14;
         }
 
-        // Integrate and resolve collisions cleanly (allows smooth wall sliding)
+        // Integrate and resolve collisions cleanly (two-pass clamp prevents corner pinches)
         let targetX = this.x + this.vx * dt;
         let targetY = this.y + this.vy * dt;
         if (creatures) {
@@ -100,7 +100,13 @@
           targetX = sep.x;
           targetY = sep.y;
         }
-        const nextPos = world.resolveCollisions(targetX, targetY, this.radius, this.x, this.y);
+        let nextPos = world.resolveCollisions(targetX, targetY, this.radius, this.x, this.y);
+        if (creatures) {
+          const sep2 = creatures.resolvePlayerSeparation(nextPos.x, nextPos.y, this.radius);
+          if (Math.hypot(sep2.x - nextPos.x, sep2.y - nextPos.y) > 0.05) {
+            nextPos = world.resolveCollisions(sep2.x, sep2.y, this.radius, nextPos.x, nextPos.y);
+          }
+        }
         this.x = nextPos.x;
         this.y = nextPos.y;
 

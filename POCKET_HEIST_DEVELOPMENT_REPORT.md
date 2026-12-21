@@ -1,9 +1,9 @@
-# POCKET HEIST — Stage 8 Development Report
+# POCKET HEIST — Stage 9 Development Report
 
-**Generated:** 2026-12-20 (updated after completing Stage 8 — QA Polish, Accessibility, Battle Feedback & Art Pack)  
-**Mode:** Active development — Stages 1–8 completed, bundled & compiled; awaiting manual review before Stage 9+  
+**Generated:** 2026-12-20 (updated after completing Stage 9 — External SVG Sprite Pack & Final QA)  
+**Mode:** Active development — Stages 1–9 completed, bundled & compiled; awaiting manual review before Stage 10+  
 **Authoritative Source:** `app/src/main/assets/pocket_heist/`  
-**Repository VCS Status:** No `.git/` directory exists in this workspace; Git commit history is unavailable. Historical attribution below distinguishes only what is directly verifiable from files on disk (`pocket-heist-stage1.html` through `pocket-heist-stage8.html`, and current source).
+**Repository VCS Status:** No `.git/` directory exists in this workspace; Git commit history is unavailable. Historical attribution below distinguishes only what is directly verifiable from files on disk (`pocket-heist-stage1.html` through `pocket-heist-stage9.html`, and current source).
 
 ---
 
@@ -23,7 +23,7 @@ Throughout this report, features are classified using four explicit labels:
 ### 1.1 Root Files & Build Outputs
 | Path | Size / Lines | Role |
 |---|---:|---|
-| `metadata.json` | Updated | AI Studio platform identity (`name: "Pocket Heist"`, keeps `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API`). Updated `description` to Stage 8. |
+| `metadata.json` | Updated | AI Studio platform identity (`name: "Pocket Heist"`, keeps `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API`). Updated `description` to Stage 9. |
 | `settings.gradle.kts` | 552 B / 28 L | Sets `rootProject.name = "Pocket Heist"`, includes `:app`. |
 | `build.gradle.kts` | 361 B / 9 L | Root Gradle plugin declarations (`android-application`, `kotlin-compose`, `ksp`, `secrets`, `google-services`). |
 | `gradle/libs.versions.toml` | 6,979 B / 105 L | Version catalog (`agp = 9.1.1`, `kotlin = 2.4.21`, `composeBom = 2026.06.01`, plus unused template libs). |
@@ -35,8 +35,9 @@ Throughout this report, features are classified using four explicit labels:
 | `pocket-heist-stage5.html` | 304,028 B / 9,260 L | Standalone archived **Stage 5** single-file HTML snapshot (preserved untouched). |
 | `pocket-heist-stage6.html` | 336,274 B / 10,134 L | Standalone archived **Stage 6** single-file HTML snapshot (preserved untouched). |
 | `pocket-heist-stage7.html` | 405,922 B / 12,106 L | Standalone archived **Stage 7** single-file HTML snapshot (preserved untouched). |
-| `pocket-heist-stage8.html` | 421,993 B / 12,614 L | Standalone **Stage 8** single-file HTML bundle (generated from latest source; **byte-for-byte match** with CSS & all 16 JS modules). |
-| `.build-outputs/app-debug.apk` | Compiled | Debug APK built cleanly by `compile_applet` with Stage 8 assets. |
+| `pocket-heist-stage8.html` | 421,993 B / 12,614 L | Standalone archived **Stage 8** single-file HTML snapshot (preserved untouched). |
+| `pocket-heist-stage9.html` | 440,793 B / 12,787 L | Standalone **Stage 9** single-file HTML bundle (generated from latest source; CSS & 16 JS modules verified, 4 external SVGs inlined as `data:image/svg+xml;charset=utf-8,...` URIs inside `art_pack.js`). |
+| `.build-outputs/app-debug.apk` | Compiled | Debug APK built cleanly by `compile_applet` with Stage 9 assets. |
 | `debug.keystore` / `debug.keystore.base64` | — | Standard debug signing assets (untouched). |
 | `public/assets/aistudio/JhRdQ1xDrvGzjSkNlqzj7xMRnkWfvIMZ9MQEoPdZLPsFRaAZF9N2N6e0jc_-eU0W8eAizNtI0JI21tG_jlXPFeWZlvglBG-yz_nbJWgvBl5Oe5mUumwKWW11jRRGPVCBrO0dx6N8HgCPKkJFaqhc95ogcx7QZ6P33m-kqF8Th48_f56a4526.jpeg` | 262,040 B | Visual reference attachment. **Not referenced** by `index.html`, JS, CSS, or Android code. |
 
@@ -59,24 +60,28 @@ Throughout this report, features are classified using four explicit labels:
 ### 1.3 Web Game Source (`app/src/main/assets/pocket_heist/`)
 | File | Bytes / Lines | Status |
 |---|---:|---|
-| `index.html` | 9,752 B / 189 L | Authoritative entry page; Stage 8 title/copy; loads `css/style.css` and 16 JS scripts in dependency order including `js/art_pack.js`. |
-| `css/style.css` | 47,718 B / 2,388 L | Responsive HUD, touch controls, modals, toast, Stage 2–7 styles, plus Stage 8 `.shop-mini-btn` (`44px`), `.raid-go-btn` (`48px`), `.battle-pop`, `.el-hint`, lunge keyframes, narrow-phone `@media (max-width: 420px)`, and `@media (prefers-reduced-motion: reduce)`. |
+| `index.html` | 9,861 B / 189 L | Authoritative entry page; Stage 9 title/copy; loads `css/style.css` and 16 JS scripts in dependency order including `js/art_pack.js`. |
+| `css/style.css` | 48,661 B / 2,433 L | Responsive HUD, touch controls, modals, toast, Stage 2–8 styles, plus Stage 9 anti-spoiler mystery card styles (`.icon-mystery`, `.hero-mystery`, `.mystery-art`, `.mystery-qmark`, `.pill-mystery`). |
 | `js/config.js` | 2,083 B / 89 L | Global constants (`PHConfig`): world size, player physics, camera tuning, palette, initial HUD defaults. |
 | `js/save.js` | 28,540 B / 823 L | Client-side Save Layer (`PHSave`, `'ph_save_v1'`, schema `v1`): backward-compatible Stage 4 `sanctuary`, Stage 5 `economy`, Stage 6 `living`, and Stage 7 `arena` blocks. |
 | `js/economy.js` | 11,263 B / 427 L | **Stage 5–7** (`PHEconomy`): 4 resources, 4 renewable foraging spots, shop consumables, Harvest Crate, Cottage/Incubator Lv 1–3 upgrades, 3 decor items, time modes, 6 fast-travel waypoints, rotating daily tasks including `battle_1`. |
 | `js/battle.js` | 19,531 B / 531 L | **Stage 7** (`PHBattle`): offline turn-based combat engine, elemental triangle, signature moves, Bond/Level scaling, NPC Rival Islands & Sparring opponents. |
 | `js/world.js` | 21,818 B / 630 L | Island geometry, pond, waterfall, paths, plaza, dock, buildings, interactables, `arena_ring`, `FORAGE_NODES`, fences, trees, props, flowers, grass tufts, collision solver, and eggs (stale Stage 2/3 labels removed in Stage 8). |
 | `js/creatures.js` | 11,383 B / 343 L | **Stage 2 + Stage 4** (`PHCreatures`): 3 creature definitions, idle/walk state machine, greeting, ambient motes, active companion follow AI, and `spawnLoveBurst(id)`. |
-| `js/player.js` | 4,305 B / 141 L | Player movement simulation, accel/decel, dust queue, creature separation, world collision sliding, proximity lookup (`PHPlayer`). |
+| `js/player.js` | 4,628 B / 147 L | Player movement simulation, accel/decel, dust queue, **Stage 9 two-pass creature separation & collision clamp** (eliminating corner-pinch overlap), proximity lookup (`PHPlayer`). |
 | `js/audio.js` | 5,497 B / 161 L | Procedural Web Audio API SFX (`PHAudio`): hardened `try/catch` around `AudioContext` creation/resume plus `40ms` same-tone debounce guard for Android WebView. |
 | `js/sprites.js` | 77,132 B / 2,454 L | Procedural Canvas sprite library (`PHSprites`): upgraded `hasSprite`/`drawOrFallback` supporting both `HTMLImageElement` & `HTMLCanvasElement`, `flipX`, `anchorY`, `alpha`, and `getRegisteredKeys()`. |
-| `js/art_pack.js` | 5,800 B / 201 L | **Stage 8** (`PHArtPack`): pre-renders crisp offscreen-canvas `plaza_medallion` and `arena_crest` emblems registered via `PHSprites.registerSprite` + `registerExternalSprites` hook. |
-| `js/renderer.js` | 40,223 B / 1,128 L | Offscreen terrain bake, `plaza_medallion` overlay, animated sea/pond/waterfall/foliage, Y-sorted draw list, drifting island cloud shadows, Golden/Twilight lantern glow pools, butterflies/fireflies, and lighting wash (`PHRenderer`). |
+| `js/art_pack.js` | 6,956 B / 227 L | **Stage 8 + Stage 9** (`PHArtPack`): offscreen-canvas fallbacks plus `EXTERNAL_SPRITE_MANIFEST` & atomic `onload` swap via `registerExternalSprites(sprites, map, onLoaded)` for 4 storybook SVGs (`getExternalManifest()`). |
+| `js/renderer.js` | 40,945 B / 1,147 L | Offscreen terrain bake, `plaza_medallion` overlay, **Stage 9 `drawLandmarksArtOverlays(time)`** (`dock_compass` & pulsing `crystal_halo`), animated sea/pond/waterfall/foliage, Y-sorted draw list, cloud shadows, lantern glow pools, butterflies/fireflies, and lighting wash (`PHRenderer`). |
 | `js/input.js` | 5,634 B / 186 L | Unified keyboard (`WASD`, Arrows, `E`, `Space`, `Enter`, `Esc`) and mobile pointer-captured virtual joystick + interact button (`PHInput`). |
 | `js/panels.js` | 24,134 B / 464 L | **Stage 5 + Stage 6** (`PHPanels`): Meadow Market shop, Harvest Crate, Cottage upgrade modal, Daily Task Board & Fast Travel waypoints. |
 | `js/battle_ui.js` | 29,860 B / 674 L | **Stage 7 + Stage 8** (`PHBattleUI`): Arena hub, battle stage with floating `.battle-pop` callouts, elemental matchup `.el-hint` badges, lunge animations, treat active-status guard, and `isBattleActive()`. |
-| `js/ui.js` | 64,335 B / 1,331 L | DOM HUD seeding & live sync, dynamic TalkBack `aria-label` on `#interact-btn`, Sanctuary Journal, hatching modals, Task Board routing, Arena wiring, and `isBattleActive()` (`PHUI`). |
+| `js/ui.js` | 67,921 B / 1,408 L | DOM HUD seeding & live sync, dynamic TalkBack `aria-label`, **Stage 9 anti-spoiler Mystery Sighting card**, centralized `stopModalTimers()` (single owner for egg & battle timers), `captureFocusTrigger()`/`restoreFocusTrigger()`, Sanctuary Journal, hatching modals, Task Board routing, Arena wiring (`PHUI`). |
 | `js/main.js` | 13,287 B / 420 L | Bootstrap (initializes `PHArtPack.init`), loop, active-battle `triggerInteract()` guard toast, task/forage/travel handlers, lighting cycle, safe reset, `window.PocketHeistApp` bridge. |
+| `assets/sprites/plaza_medallion.svg` | 2,176 B / 40 L | **Stage 9** external SVG: ornate 8-point brass/gold compass medallion with azure gem inlay (`220×148`). |
+| `assets/sprites/arena_crest.svg` | 2,412 B / 38 L | **Stage 9** external SVG: crimson/gold sparring ring seal with crossed steel blades (`200×120`). |
+| `assets/sprites/crystal_halo.svg` | 1,099 B / 21 L | **Stage 9** external SVG: glowing azure rune halo beneath northern Crystal Shrine (`180×100`). |
+| `assets/sprites/dock_compass.svg` | 915 B / 12 L | **Stage 9** external SVG: weathered brass nautical rose inlaid on Whispering Falls lookout dock (`96×64`). |
 
 ---
 
@@ -275,51 +280,56 @@ All 3 incubator eggs are fully playable, persisted in `PHSave` (`'ph_save_v1'`, 
 
 ## 4. Incomplete Work, Disconnected Hooks & Missing Features
 
-### 4.1 Implemented but Disconnected / Unused
-- **External sprite override registry (`js/sprites.js:9-25, 1793`):** `registerSprite(key, img)` and `drawOrFallback` are implemented and wired for `house`, `incubator`, `player`, and `creature_${c.id}`, but **no image files exist** in `app/src/main/assets/pocket_heist/` and nothing calls `registerSprite`.
+### 4.1 Resolved Hooks & Remaining Unused Files
+- **External sprite override registry (`js/sprites.js`, `js/art_pack.js`) — WIRED IN STAGE 9:** `PHArtPack.registerExternalSprites(PHSprites, map, onLoaded)` now actively loads 4 storybook SVG assets under `app/src/main/assets/pocket_heist/assets/sprites/` (`plaza_medallion.svg`, `arena_crest.svg`, `crystal_halo.svg`, `dock_compass.svg`) with atomic `onload` swap and silent fallback preservation on `onerror`. Animated procedural Canvas rigs remain active for creatures, player, buildings, and incubator.
 - **Unreferenced artwork (`public/assets/aistudio/...jpeg`):** Reference JPEG exists in `public/` but is not loaded anywhere in the app or game.
 - **Unused Android/Gradle dependencies (`app/build.gradle.kts`):** `firebase-ai`, `firebase-appcheck-recaptcha`, `firebase-appcheck-debug`, `androidx-room-*`, `retrofit`, `moshi`, `okhttp`, and `material-icons-*` are active dependencies in Gradle, yet `MainActivity.kt` uses none of them. No `google-services.json` is present.
 
 ### 4.2 Remaining QA Notes / Minor Limitations
-- **Manual visual/audio/touch QA unverified:** No Android emulator or ADB is available in this environment; all Stage 1–6 visual animations, lighting moods, Web Audio chimes, and mobile touch ergonomics need real-device/browser review.
+- **Manual visual/audio/touch QA unverified:** No Android emulator or ADB is available in this environment; all Stage 1–9 visual animations, SVG overlays, lighting moods, Web Audio chimes, and mobile touch ergonomics need real-device/browser review.
 - **Session-only camera & position:** Player world position and manual zoom level remain session-only (not stored in `PHSave`).
-- **`creatures.js` / `world.js` separation order:** `player.update` applies `creatures.resolvePlayerSeparation` **before** `world.resolveCollisions` (no second pass), so extreme corner pinches between a creature and wall could briefly nudge toward the wall then resolve against the collider.
-- **Undiscovered Sanctuary card preview:** Tapping an undiscovered (`?`) card inside the Sanctuary Journal opens the full creature detail modal (with `"Find Egg at Hatchery"` shortcut), which reveals its name and lore before discovery in the wild.
+- **Fixed in Stage 9 — Corner-pinch separation order (`js/player.js`):** Added a second-pass `creatures.resolvePlayerSeparation` + final `world.resolveCollisions` clamp (only when the second separation shifts the player `> 0.05px`) to prevent wall/fence corner-pinch overlap.
+- **Fixed in Stage 9 — Undiscovered Sanctuary card spoiler (`js/ui.js`, `css/style.css`):** Tapping an undiscovered (`?`) card now opens a **Mystery Sighting** modal (`WILD SIGHTING`, dark silhouette, `Undiscovered Creature`, `UNKNOWN`, habitat clue) without leaking name/species/rarity/lore or playing a rarity-spoiling chime.
+- **Fixed in Stage 9 — Modal timer & focus hygiene (`js/ui.js`):** Centralized `stopModalTimers()` (single owner for egg & battle timers) and added `captureFocusTrigger()` / `restoreFocusTrigger()` across modal open/close cycles.
 
-### 4.3 Intentionally Deferred Gameplay Systems (Stage 7+)
-- **Battles / combat:** None implemented.
-- **Raiding:** None implemented.
-- **Multiplayer / networking / backend:** None implemented (no `INTERNET` permission in `AndroidManifest.xml`, Firestore/Auth dependencies commented out).
+### 4.3 Intentionally Deferred Gameplay Systems (Stage 10+)
+- **Offline Turn-Based Battles & NPC Rival Raids:** Complete as of **Stage 7** (`js/battle.js`, `js/battle_ui.js`, polished in Stage 8).
+- **Real-time multiplayer PvP, live player raiding, leaderboards & cloud sync:** Intentionally deferred — requires explicit opt-in for Firebase Auth/Firestore, Google Sign-In, and Android `INTERNET` permission (`AndroidManifest.xml` remains permission-free; Firestore/Auth deps remain commented out).
 
 ---
 
 ## 5. Source & Build Consistency
 
-- **Authoritative Source:** `app/src/main/assets/pocket_heist/` (`index.html`, `css/style.css`, and 13 files under `js/`).
-- **HTML Module Load Order (`index.html:168-180`):** Classic `<script>` tags (works on both `file://` and `http://` without CORS/ESM issues):
+- **Authoritative Source:** `app/src/main/assets/pocket_heist/` (`index.html`, `css/style.css`, 16 files under `js/`, and 4 SVG assets under `assets/sprites/`).
+- **HTML Module Load Order (`index.html:172-187`):** Classic `<script>` tags (works on both `file://` and `http://` without CORS/ESM issues):
   1. `js/config.js` → `PHConfig`
   2. `js/save.js` → `PHSave`
   3. `js/economy.js` → `PHEconomy`
-  4. `js/world.js` → `PHWorld`
-  5. `js/creatures.js` → `PHCreatures`
-  6. `js/player.js` → `PHPlayer`
-  7. `js/audio.js` → `PHAudio`
-  8. `js/sprites.js` → `PHSprites`
-  9. `js/renderer.js` → `PHRenderer`
-  10. `js/input.js` → `PHInput`
-  11. `js/panels.js` → `PHPanels`
-  12. `js/ui.js` → `PHUI`
-  13. `js/main.js` → bootstrap + `window.PocketHeistApp`
-- **Android Loading Mechanism:** `MainActivity.kt:40` loads `file:///android_asset/pocket_heist/index.html` directly from APK assets. It does **not** load any root standalone HTML file.
+  4. `js/battle.js` → `PHBattle`
+  5. `js/world.js` → `PHWorld`
+  6. `js/creatures.js` → `PHCreatures`
+  7. `js/player.js` → `PHPlayer`
+  8. `js/audio.js` → `PHAudio`
+  9. `js/sprites.js` → `PHSprites`
+  10. `js/art_pack.js` → `PHArtPack`
+  11. `js/renderer.js` → `PHRenderer`
+  12. `js/input.js` → `PHInput`
+  13. `js/panels.js` → `PHPanels`
+  14. `js/battle_ui.js` → `PHBattleUI`
+  15. `js/ui.js` → `PHUI`
+  16. `js/main.js` → bootstrap + `window.PocketHeistApp`
+- **External SVG Assets (`app/src/main/assets/pocket_heist/assets/sprites/`):** `plaza_medallion.svg`, `arena_crest.svg`, `crystal_halo.svg`, `dock_compass.svg` (loaded via `PHArtPack.EXTERNAL_SPRITE_MANIFEST` in Android WebView; inlined as `data:image/svg+xml;charset=utf-8,...` URIs inside `pocket-heist-stage9.html`).
+- **Android Loading Mechanism:** `MainActivity.kt` loads `file:///android_asset/pocket_heist/index.html` directly from APK assets. It does **not** load any root standalone HTML file.
 - **Standalone Bundle Comparison (verified byte-for-byte):**
-  - `pocket-heist-stage1.html` (137,811 B, 4,376 lines): **ARCHIVED SNAPSHOT** — preserved untouched.
-  - `pocket-heist-stage2.html` (180,243 B, 5,657 lines): **ARCHIVED SNAPSHOT** — preserved untouched (Stage 2 + `js/save.js`).
-  - `pocket-heist-stage3.html` (208,748 B, 6,488 lines): **ARCHIVED SNAPSHOT** — preserved untouched (Stage 3 Egg Hatching Flow).
-  - `pocket-heist-stage4.html` (245,983 B, 7,622 lines): **ARCHIVED SNAPSHOT** — preserved untouched (Stage 4 Creature Collection & Sanctuary).
-  - `pocket-heist-stage5.html` (304,028 B, 9,260 lines): **ARCHIVED SNAPSHOT** — preserved untouched (Stage 5 Economy, Foraging & Upgrades).
-  - `pocket-heist-stage6.html` (336,274 B, 10,134 lines): **ARCHIVED** (preserved untouched).
-  - `pocket-heist-stage7.html` (405,922 B, 12,106 lines): **ARCHIVED** (preserved untouched).
-  - `pocket-heist-stage8.html` (421,993 B, 12,614 lines): **CURRENT** — generated from latest Stage 8 source; exact byte-for-byte match with `css/style.css` and all 16 JS modules, with zero leftover local `css/`/`js/` links and all 16 inline `<script>` blocks passing `vm.Script` syntax checks.
+  - `pocket-heist-stage1.html` (137,811 B, 4,376 lines): **ARCHIVED** — preserved untouched.
+  - `pocket-heist-stage2.html` (180,243 B, 5,657 lines): **ARCHIVED** — preserved untouched (Stage 2 + `js/save.js`).
+  - `pocket-heist-stage3.html` (208,748 B, 6,488 lines): **ARCHIVED** — preserved untouched (Stage 3 Egg Hatching Flow).
+  - `pocket-heist-stage4.html` (245,983 B, 7,622 lines): **ARCHIVED** — preserved untouched (Stage 4 Creature Collection & Sanctuary).
+  - `pocket-heist-stage5.html` (304,028 B, 9,260 lines): **ARCHIVED** — preserved untouched (Stage 5 Economy, Foraging & Upgrades).
+  - `pocket-heist-stage6.html` (336,274 B, 10,134 lines): **ARCHIVED** — preserved untouched.
+  - `pocket-heist-stage7.html` (405,922 B, 12,106 lines): **ARCHIVED** — preserved untouched.
+  - `pocket-heist-stage8.html` (421,993 B, 12,614 lines): **ARCHIVED** — preserved untouched.
+  - `pocket-heist-stage9.html` (440,793 B, 12,787 lines): **CURRENT** — generated from latest Stage 9 source; CSS and 15 JS modules match byte-for-byte, `art_pack.js` matches byte-for-byte with 4 external SVGs inlined as `data:image/svg+xml;charset=utf-8,...` URIs, zero leftover external `css/`/`js/` links or quoted `assets/sprites/*.svg` references, and all 16 inline `<script>` blocks pass `vm.Script` syntax checks.
 - **Missing/Outdated Assets:** No broken runtime asset links exist. The only unreferenced image is the reference JPEG in `public/assets/aistudio/`.
 
 ---
@@ -413,9 +423,34 @@ Because no `.git/` repository exists in this workspace, **exact commit history c
   - Real Android streaming emulator, physical device, and desktop browser visual, touch, and audio QA cannot be run in this headless container (no emulator/ADB access).
   - Real-time multiplayer PvP, live player raiding, leaderboards, and cloud save sync remain deferred (require explicit opt-in for Firebase Auth/Firestore, Google Sign-In, and Android `INTERNET` permission).
 
+- **Completed in Stage 9 — External SVG Sprite Pack & Final QA (verified via 7-part Node/vm suite, bundle check, and `compile_applet`):**
+  - **Created (4 external SVG assets under `app/src/main/assets/pocket_heist/assets/sprites/`):** `plaza_medallion.svg` (`2,176` B, `40` L), `arena_crest.svg` (`2,412` B, `38` L), `crystal_halo.svg` (`1,099` B, `21` L), `dock_compass.svg` (`915` B, `12` L).
+  - **Modified (8):** `metadata.json`, `POCKET_HEIST_DEVELOPMENT_REPORT.md`, `app/src/main/assets/pocket_heist/index.html` (`9,861` B, `189` L), `css/style.css` (`48,661` B, `2,433` L), `js/art_pack.js` (`6,956` B, `227` L), `js/player.js` (`4,628` B, `147` L), `js/renderer.js` (`40,945` B, `1,147` L), `js/ui.js` (`67,921` B, `1,408` L).
+  - **What was implemented:**
+    - **External SVG Sprite Pipeline (`art_pack.js`, `renderer.js`, `assets/sprites/*.svg`):** Added `EXTERNAL_SPRITE_MANIFEST` pointing to 4 crisp storybook SVGs (`plaza_medallion`, `arena_crest`, `crystal_halo`, `dock_compass`) and `getExternalManifest()`. Upgraded `registerExternalSprites(sprites, map, onLoaded)` for atomic `onload` swap (Stage 8 canvas fallbacks remain active until `img.complete && img.naturalWidth > 0`; `onerror` silently keeps fallback). Added `drawLandmarksArtOverlays(time)` in `renderer.js` rendering `dock_compass` on `world.DOCK` and pulsing `crystal_halo` beneath `crystal_shrine` via `PHSprites.drawOrFallback`.
+    - **Final Section 4.2 QA Fixes (`player.js`, `ui.js`, `css/style.css`):**
+      - Two-pass corner-pinch collision stability in `player.js` (second `creatures.resolvePlayerSeparation` + final `world.resolveCollisions` clamp only when moved `> 0.05px`).
+      - Anti-spoiler **Mystery Sighting** card in `ui.js` & `css/style.css` for undiscovered Sanctuary entries (`WILD SIGHTING`, dark `?` silhouette, `Undiscovered Creature`, `UNKNOWN`, habitat clue, Hatchery + Sanctuary shortcuts, neutral `playClick()` instead of rarity-spoiling `playEggChime()`).
+      - Centralized `stopModalTimers()` owning both `stopEggTimers()` and `battleUI.stopTimers()`, removing duplicate cleanup inside `stopEggTimers()`.
+      - Keyboard focus restoration via `captureFocusTrigger()` / `restoreFocusTrigger()` across `openSanctuaryModal`, `openShopModal`, `openTasksModal`, `openArenaModal`, `openInspectModal`, `openMenuModal`, and `closeAllModals`.
+    - **Stage 9 Copy & Android Host Integrity:** Updated `index.html` title, brand subtitle, menu badge, and scope description to Stage 9. Preserved `MainActivity.kt`, `AndroidManifest.xml`, `SAVE_VERSION = 1`, and `pocket-heist-stage1.html`–`pocket-heist-stage8.html` untouched. Online multiplayer, live player raiding, and cloud sync remain deferred.
+  - **Verification:**
+    - `PASS 1`: All 16 JS modules parsed cleanly via `vm.Script`.
+    - `PASS 2`: All 4 external SVG files valid with `viewBox`; atomic `PHArtPack` swap verified (fallback kept before `onload` and on `onerror`, external sprite swapped on `onload`).
+    - `PASS 3`: Renderer balanced across `day`, `golden`, and `twilight` with all 4 Stage 9 sprites registered (`draws=15`, `depth=0`, `badNums=0`).
+    - `PASS 4`: Two-pass corner-pinch collision stability verified against Timberveil Cottage wall + creature (finite coords, no overlap).
+    - `PASS 5`: Anti-spoiler Mystery Sighting card & keyboard focus restoration verified (no name/species leak, `hero-mystery`, focus restored on `closeAllModals`, full reveal after `recordDiscoveredCreature`).
+    - `PASS 6`: Full `main.js` boot + 12 frames + `PocketHeistApp.handleBack` + balanced canvas + zero stale `Stage 2`/`3`/`6`/`7`/`8` labels in `index.html` or `world.js`.
+    - `PASS 7`: Save schema `v1` backward compatibility verified (`coins=950`, `trophies=45`, `selectedFighterId='fernpip'`).
+    - **Standalone build generated:** `pocket-heist-stage9.html` (`440,793` B, `12,787` lines via `wc -lc`; CSS & 15 JS modules match byte-for-byte, `art_pack.js` contains 4 `data:image/svg+xml;charset=utf-8,` URIs, zero leftover external `css/`/`js/` links or quoted `assets/sprites/*.svg` paths; `stage1`–`stage8` byte counts verified untouched).
+    - **Build check:** `compile_applet` succeeded (`Build succeeded - the applet is compiled`).
+- **Remaining limitations / pending manual review:**
+  - Real Android streaming emulator, physical device, and desktop browser visual, touch, and audio QA cannot be run in this headless container (no emulator/ADB access).
+  - Real-time multiplayer PvP, live player raiding, leaderboards, and cloud save sync remain deferred (require explicit opt-in for Firebase Auth/Firestore, Google Sign-In, and Android `INTERNET` permission).
+
 ---
 
-## 7. Completed Stages & Remaining Roadmap (Stage 9+)
+## 7. Completed Stages & Remaining Roadmap (Stage 10+)
 
 1. ~~**Pre-Stage 3 Cleanup**~~ — **DONE**
 2. ~~**Client-side Save Layer (`js/save.js`)**~~ — **DONE**
@@ -425,7 +460,7 @@ Because no `.git/` repository exists in this workspace, **exact commit history c
 6. ~~**Stage 6 — Living Island, Daily Tasks, Treasure Hunt & Travel**~~ — **DONE** (`pocket-heist-stage6.html`)
 7. ~~**Stage 7 — Sparring Arena & NPC Rival Island Raids (Offline)**~~ — **DONE** (`pocket-heist-stage7.html`)
 8. ~~**Stage 8 — QA Polish, Accessibility, Battle Feedback & Art Pack**~~ — **DONE** (`pocket-heist-stage8.html`)
-9. **Deferred / Future — Stage 9+ (Stop & Review First):**
-   - On-device/browser visual, audio, touch, and performance QA pass on physical Android hardware & desktop Chrome.
-   - Optional external PNG/WebP sprite replacement via `PHArtPack.registerExternalSprites(PHSprites, map)` if desired.
-   - Real-time multiplayer PvP, live player raiding, leaderboards, and cloud sync (requires explicit opt-in for Firebase Auth/Firestore, Google Sign-In, and Android `INTERNET` permission).
+9. ~~**Stage 9 — External SVG Sprite Pack & Final QA**~~ — **DONE** (`pocket-heist-stage9.html`)
+10. **Deferred / Future — Stage 10+ (Stop & Review First):**
+    - On-device/browser visual, audio, touch, and performance QA pass on physical Android hardware & desktop Chrome.
+    - Real-time multiplayer PvP, live player raiding, leaderboards, and cloud sync (requires explicit opt-in for Firebase Auth/Firestore, Google Sign-In, and Android `INTERNET` permission).

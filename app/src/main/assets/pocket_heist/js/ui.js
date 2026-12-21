@@ -116,6 +116,7 @@
     const toastEl = document.getElementById('toast');
 
     let activeModal = null; // 'inspect' | 'menu' | 'sanctuary' | 'shop' | 'house' | 'tasks' | 'arena' | null
+    let lastFocusedEl = null;
     let toastTimer = null;
     let eggTickTimer = null;
     let hatchRevealTimer = null;
@@ -149,9 +150,6 @@
       if (hatchRevealTimer) {
         clearTimeout(hatchRevealTimer);
         hatchRevealTimer = null;
-      }
-      if (battleUI && battleUI.stopTimers) {
-        battleUI.stopTimers();
       }
     }
 
@@ -496,8 +494,31 @@
       return { egg, status: states[egg.id] || 'idle' };
     }
 
-    function renderCreatureDetail(target, fromSanctuary) {
+    function stopModalTimers() {
       stopEggTimers();
+      if (battleUI && typeof battleUI.stopTimers === 'function') {
+        battleUI.stopTimers();
+      }
+    }
+
+    function captureFocusTrigger() {
+      if (typeof document !== 'undefined' && document.activeElement && document.activeElement.tagName === 'BUTTON') {
+        lastFocusedEl = document.activeElement;
+      }
+    }
+
+    function restoreFocusTrigger() {
+      const el = lastFocusedEl;
+      lastFocusedEl = null;
+      if (el && el.isConnected && typeof el.focus === 'function') {
+        try {
+          el.focus();
+        } catch (e) {}
+      }
+    }
+
+    function renderCreatureDetail(target, fromSanctuary) {
+      stopModalTimers();
       activeIncubatorTarget = null;
       activeCreatureTarget = target;
       lastOpenedFromSanctuary = !!fromSanctuary;
@@ -506,6 +527,50 @@
 
       const isOwned = !!(save && save.isCreatureHatched && save.isCreatureHatched(target.id));
       const isDiscovered = isOwned || !!(save && save.isCreatureDiscovered && save.isCreatureDiscovered(target.id));
+
+      // Stage 9 spoiler fix: keep undiscovered Sanctuary entries mysterious until seen or hatched
+      if (!isOwned && !isDiscovered) {
+        const eggInfo = getEggStatusForSpecies(target.id);
+        const eggBtnLabel =
+          eggInfo && eggInfo.status === 'ready'
+            ? 'Hatch Ready Egg!'
+            : eggInfo && eggInfo.status === 'incubating'
+              ? 'Check Incubating Egg'
+              : 'Visit Egg Hatchery';
+        modalBadge.textContent = 'WILD SIGHTING';
+        modalBadge.className = 'modal-badge';
+        modalIcon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.1-2.5 3.6"/><circle cx="12" cy="17.2" r="1" fill="currentColor" stroke="none"/></svg>`;
+        modalIcon.className = 'modal-icon-box icon-mystery';
+        modalTitle.textContent = 'Undiscovered Creature';
+        modalSubtitle.textContent = 'Explore Sunmeadow Isle to reveal';
+
+        const mysteryHtml = `
+          <div class="creature-hero hero-mystery">
+            <div class="sanctuary-card-art mystery-art">
+              ${creatureSvg(target.id)}
+              <span class="mystery-qmark" aria-hidden="true">?</span>
+            </div>
+            <div class="creature-hero-meta">
+              <div class="creature-ownership-row">
+                <span class="rarity-pill pill-mystery">UNKNOWN</span>
+                <span class="sanctuary-state-pill">WILD</span>
+              </div>
+              <div class="creature-personality">Temperament Hidden</div>
+              <div class="creature-habitat">Clue: ${target.habitat}</div>
+            </div>
+          </div>
+          <p class="modal-desc">Approach this shy creature around <strong>${target.habitat}</strong> to record it in your Sanctuary Journal, or hatch a matching egg at the Egg Incubation Station.</p>
+          <div class="creature-back-row">
+            <button class="menu-action-btn primary" type="button" data-sanctuary-action="open-hatchery">${eggBtnLabel}</button>
+          </div>
+          <div class="creature-back-row">
+            <button class="menu-action-btn" type="button" data-sanctuary-action="open-sanctuary">Sanctuary Journal</button>
+          </div>`;
+        modalBody.innerHTML = mysteryHtml;
+        modalBackdrop.classList.add('open');
+        return;
+      }
+
       const isCompanion = !!(save && save.getActiveCompanion && save.getActiveCompanion() === target.id);
       const petCount = save && save.getPetCount ? save.getPetCount(target.id) : 0;
       const lastPetAt = save && save.getLastPetAt ? save.getLastPetAt(target.id) : 0;
@@ -612,7 +677,8 @@
     }
 
     function openSanctuaryModal(silent) {
-      stopEggTimers();
+      if (!activeModal) captureFocusTrigger();
+      stopModalTimers();
       activeIncubatorTarget = null;
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
@@ -777,7 +843,8 @@
 
     function openShopModal(silent) {
       if (!panels) return;
-      stopEggTimers();
+      if (!activeModal) captureFocusTrigger();
+      stopModalTimers();
       activeIncubatorTarget = null;
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
@@ -790,7 +857,8 @@
 
     function openTasksModal(silent) {
       if (!panels || !panels.renderTaskBoardView) return;
-      stopEggTimers();
+      if (!activeModal) captureFocusTrigger();
+      stopModalTimers();
       activeIncubatorTarget = null;
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
@@ -827,7 +895,8 @@
 
     function openArenaModal(silent) {
       if (!battleUI) return;
-      stopEggTimers();
+      if (!activeModal) captureFocusTrigger();
+      stopModalTimers();
       activeIncubatorTarget = null;
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
@@ -840,7 +909,8 @@
 
     function openInspectModal(target) {
       if (!target) return;
-      stopEggTimers();
+      if (!activeModal) captureFocusTrigger();
+      stopModalTimers();
       activeIncubatorTarget = null;
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
@@ -913,7 +983,8 @@
     }
 
     function openMenuModal() {
-      stopEggTimers();
+      if (!activeModal) captureFocusTrigger();
+      stopModalTimers();
       disarmResetButton();
       syncTimeModeButton();
       activeIncubatorTarget = null;
@@ -927,7 +998,7 @@
     }
 
     function closeAllModals(silent) {
-      stopEggTimers();
+      stopModalTimers();
       disarmResetButton();
       activeIncubatorTarget = null;
       activeCreatureTarget = null;
@@ -937,6 +1008,7 @@
       modalBackdrop.classList.remove('open');
       menuBackdrop.classList.remove('open');
       if (!silent) audio.playClose();
+      restoreFocusTrigger();
       return true;
     }
 
@@ -1087,8 +1159,13 @@
           const cId = sBtn.getAttribute('data-creature-id');
           const creature = callbacks.getCreatureById ? callbacks.getCreatureById(cId) : null;
           if (creature) {
+            const known =
+              save &&
+              ((save.isCreatureHatched && save.isCreatureHatched(cId)) ||
+                (save.isCreatureDiscovered && save.isCreatureDiscovered(cId)));
             renderCreatureDetail(creature, true);
-            if (creature.rarityKey === 'epic' || creature.rarityKey === 'rare') audio.playEggChime();
+            if (!known) audio.playClick();
+            else if (creature.rarityKey === 'epic' || creature.rarityKey === 'rare') audio.playEggChime();
             else audio.playInteract();
           }
           return;

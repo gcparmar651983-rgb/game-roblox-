@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" width="200" height="120">
+  <defs>
+    <linearGradient id="ac_blade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#dfe8f0"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#b4c4d4"/>
+    </linearGradient>
+    <linearGradient id="ac_gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe78c"/>
+      <stop offset="100%" stop-color="#c48224"/>
+    </linearGradient>
+    <radialGradient id="ac_shield" cx="40%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#f27a54"/>
+      <stop offset="100%" stop-color="#9e2f1e"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(100 60) scale(1 0.58)">
+    <circle cx="0" cy="0" r="78" fill="none" stroke="#b64228" stroke-width="8" stroke-opacity="0.82"/>
+    <circle cx="0" cy="0" r="62" fill="none" stroke="url(#ac_gold)" stroke-width="4" stroke-dasharray="14 8"/>
+    <circle cx="0" cy="0" r="50" fill="#e8be76" fill-opacity="0.22"/>
+    <g transform="rotate(-42)">
+      <path d="M-7,36 L-5.5,-36 L0,-50 L5.5,-36 L7,36 Z" fill="url(#ac_blade)" stroke="#4f3320" stroke-width="2.4" stroke-linejoin="round"/>
+      <line x1="0" y1="-44" x2="0" y2="22" stroke="#8ea0b2" stroke-width="1.4"/>
+      <rect x="-17" y="21" width="34" height="7" rx="3" fill="url(#ac_gold)" stroke="#4f3320" stroke-width="2"/>
+      <rect x="-4.5" y="28" width="9" height="17" rx="2" fill="#733d20" stroke="#3c1e0e" stroke-width="2"/>
+      <circle cx="0" cy="48" r="5" fill="url(#ac_gold)" stroke="#4f3320" stroke-width="1.8"/>
+    </g>
+    <g transform="rotate(42)">
+      <path d="M-7,36 L-5.5,-36 L0,-50 L5.5,-36 L7,36 Z" fill="url(#ac_blade)" stroke="#4f3320" stroke-width="2.4" stroke-linejoin="round"/>
+      <line x1="0" y1="-44" x2="0" y2="22" stroke="#8ea0b2" stroke-width="1.4"/>
+      <rect x="-17" y="21" width="34" height="7" rx="3" fill="url(#ac_gold)" stroke="#4f3320" stroke-width="2"/>
+      <rect x="-4.5" y="28" width="9" height="17" rx="2" fill="#733d20" stroke="#3c1e0e" stroke-width="2"/>
+      <circle cx="0" cy="48" r="5" fill="url(#ac_gold)" stroke="#4f3320" stroke-width="1.8"/>
+    </g>
+    <circle cx="0" cy="0" r="18" fill="url(#ac_shield)" stroke="url(#ac_gold)" stroke-width="3.6"/>
+    <polygon points="0,-10 3,-3 10,-3 4.5,2 6.5,9 0,5 -6.5,9 -4.5,2 -10,-3 -3,-3" fill="#fff0a6"/>
+  </g>
+</svg>

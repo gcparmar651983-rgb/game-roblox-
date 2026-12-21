@@ -789,6 +789,24 @@
       });
     }
 
+    function drawLandmarksArtOverlays(time) {
+      if (!sprites || typeof sprites.hasSprite !== 'function') return;
+      if (sprites.hasSprite('dock_compass') && world.DOCK) {
+        const d = world.DOCK;
+        sprites.drawOrFallback(ctx, 'dock_compass', d.x + d.w * 0.44, d.y + d.h * 0.5, 42, 28, null, {
+          anchorY: 0.5,
+          alpha: 0.88,
+        });
+      }
+      if (sprites.hasSprite('crystal_halo')) {
+        const pulse = 0.72 + 0.24 * (0.5 + 0.5 * Math.sin(time * 2.4));
+        sprites.drawOrFallback(ctx, 'crystal_halo', 840, 266, 152, 84, null, {
+          anchorY: 0.5,
+          alpha: pulse,
+        });
+      }
+    }
+
     function drawDriftingCloudShadows(time, mood) {
       if (mood === 'twilight') return;
       const alpha = mood === 'golden' ? 0.065 : 0.075;
@@ -951,8 +969,9 @@
       ctx.drawImage(terrainCanvas, 0, 0);
       drawPlazaMedallionOverlay();
 
-      // 4. Animated pond, dock, and waterfall
+      // 4. Animated pond, dock, and waterfall + Stage 9 landmark sprite inlays
       drawPondAndWaterfall(time);
+      drawLandmarksArtOverlays(time);
 
       // 5. Swaying meadow flowers & grass tufts
       drawAnimatedFoliage(time);
