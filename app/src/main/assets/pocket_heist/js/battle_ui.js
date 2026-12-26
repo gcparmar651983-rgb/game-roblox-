@@ -191,9 +191,9 @@
 
       html += `
         <div class="sanctuary-tabs" role="tablist" aria-label="Arena sections" style="margin-top:8px">
-          <button class="sanctuary-tab ${arenaTab === 'raids' ? 'active' : ''}" type="button" data-arena-action="tab" data-tab="raids">Rival Raids</button>
-          <button class="sanctuary-tab ${arenaTab === 'spar' ? 'active' : ''}" type="button" data-arena-action="tab" data-tab="spar">Sparring</button>
-          <button class="sanctuary-tab ${arenaTab === 'record' ? 'active' : ''}" type="button" data-arena-action="tab" data-tab="record">Record</button>
+          <button class="sanctuary-tab ${arenaTab === 'raids' ? 'active' : ''}" type="button" role="tab" aria-selected="${arenaTab === 'raids'}" data-arena-action="tab" data-tab="raids">Rival Raids</button>
+          <button class="sanctuary-tab ${arenaTab === 'spar' ? 'active' : ''}" type="button" role="tab" aria-selected="${arenaTab === 'spar'}" data-arena-action="tab" data-tab="spar">Sparring</button>
+          <button class="sanctuary-tab ${arenaTab === 'record' ? 'active' : ''}" type="button" role="tab" aria-selected="${arenaTab === 'record'}" data-arena-action="tab" data-tab="record">Record</button>
         </div>`;
 
       if (arenaTab === 'raids') {
@@ -232,10 +232,32 @@
 
         if (hasCooling) {
           tickTimer = setInterval(() => {
-            if (!activeSession && arenaTab === 'raids' && ctx.activeModalType === 'arena') {
-              renderHub(els, ctx);
-            } else {
+            if (activeSession || arenaTab !== 'raids' || ctx.activeModalType !== 'arena') {
               stopTimers();
+              return;
+            }
+            const curNow = Date.now();
+            const curStats = save && save.getArenaStats ? save.getArenaStats() : null;
+            const cds = (curStats && curStats.rivalCooldowns) || {};
+            let anyStillCooling = false;
+            let anyFinished = false;
+            battle.RIVAL_ISLANDS.forEach((isl) => {
+              const btn = els.modalBody.querySelector
+                ? els.modalBody.querySelector(`[data-rival-id="${isl.id}"]`)
+                : null;
+              const left = Math.max(0, (cds[isl.id] || 0) - curNow);
+              if (left > 0) {
+                anyStillCooling = true;
+                if (btn) {
+                  btn.textContent = formatCd(left);
+                  btn.disabled = true;
+                }
+              } else if (btn && btn.disabled) {
+                anyFinished = true;
+              }
+            });
+            if (anyFinished || !anyStillCooling) {
+              renderHub(els, ctx);
             }
           }, 1000);
         }

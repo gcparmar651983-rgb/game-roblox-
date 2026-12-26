@@ -517,13 +517,20 @@
       }
     }
 
+    function setBackdropState(mainOpen, menuOpen) {
+      modalBackdrop.classList.toggle('open', !!mainOpen);
+      modalBackdrop.setAttribute('aria-hidden', mainOpen ? 'false' : 'true');
+      menuBackdrop.classList.toggle('open', !!menuOpen);
+      menuBackdrop.setAttribute('aria-hidden', menuOpen ? 'false' : 'true');
+    }
+
     function renderCreatureDetail(target, fromSanctuary) {
       stopModalTimers();
       activeIncubatorTarget = null;
       activeCreatureTarget = target;
       lastOpenedFromSanctuary = !!fromSanctuary;
       activeModal = 'inspect';
-      menuBackdrop.classList.remove('open');
+      setBackdropState(true, false);
 
       const isOwned = !!(save && save.isCreatureHatched && save.isCreatureHatched(target.id));
       const isDiscovered = isOwned || !!(save && save.isCreatureDiscovered && save.isCreatureDiscovered(target.id));
@@ -567,7 +574,7 @@
             <button class="menu-action-btn" type="button" data-sanctuary-action="open-sanctuary">Sanctuary Journal</button>
           </div>`;
         modalBody.innerHTML = mysteryHtml;
-        modalBackdrop.classList.add('open');
+        setBackdropState(true, false);
         return;
       }
 
@@ -673,7 +680,7 @@
         </div>`;
 
       modalBody.innerHTML = html;
-      modalBackdrop.classList.add('open');
+      setBackdropState(true, false);
     }
 
     function openSanctuaryModal(silent) {
@@ -683,7 +690,7 @@
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
       activeModal = 'sanctuary';
-      menuBackdrop.classList.remove('open');
+      setBackdropState(true, false);
 
       const list = callbacks.getAllCreatures ? callbacks.getAllCreatures() : [];
       const stats = getSanctuaryStats();
@@ -709,9 +716,9 @@
           </div>
         </div>
         <div class="sanctuary-tabs" role="tablist" aria-label="Filter creatures">
-          <button class="sanctuary-tab ${sanctuaryFilter === 'all' ? 'active' : ''}" type="button" data-sanctuary-action="filter" data-filter="all">All (${stats.total})</button>
-          <button class="sanctuary-tab ${sanctuaryFilter === 'hatched' ? 'active' : ''}" type="button" data-sanctuary-action="filter" data-filter="hatched">Hatched (${stats.hatched})</button>
-          <button class="sanctuary-tab ${sanctuaryFilter === 'wild' ? 'active' : ''}" type="button" data-sanctuary-action="filter" data-filter="wild">Wild (${stats.total - stats.hatched})</button>
+          <button class="sanctuary-tab ${sanctuaryFilter === 'all' ? 'active' : ''}" type="button" role="tab" aria-selected="${sanctuaryFilter === 'all'}" data-sanctuary-action="filter" data-filter="all">All (${stats.total})</button>
+          <button class="sanctuary-tab ${sanctuaryFilter === 'hatched' ? 'active' : ''}" type="button" role="tab" aria-selected="${sanctuaryFilter === 'hatched'}" data-sanctuary-action="filter" data-filter="hatched">Hatched (${stats.hatched})</button>
+          <button class="sanctuary-tab ${sanctuaryFilter === 'wild' ? 'active' : ''}" type="button" role="tab" aria-selected="${sanctuaryFilter === 'wild'}" data-sanctuary-action="filter" data-filter="wild">Wild (${stats.total - stats.hatched})</button>
         </div>
         <div class="sanctuary-grid">`;
 
@@ -801,7 +808,7 @@
         </div>`;
 
       modalBody.innerHTML = html;
-      modalBackdrop.classList.add('open');
+      setBackdropState(true, false);
       syncSanctuaryBadge();
       if (!silent) audio.playClick();
     }
@@ -849,9 +856,8 @@
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
       activeModal = 'shop';
-      menuBackdrop.classList.remove('open');
+      setBackdropState(true, false);
       panels.renderShopView({ modalBadge, modalIcon, modalTitle, modalSubtitle, modalBody }, getPanelCtx());
-      modalBackdrop.classList.add('open');
       if (!silent) audio.playInteract();
     }
 
@@ -863,10 +869,9 @@
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
       activeModal = 'tasks';
-      menuBackdrop.classList.remove('open');
+      setBackdropState(true, false);
       const target = callbacks.getSignpostTarget ? callbacks.getSignpostTarget() : null;
       panels.renderTaskBoardView(target, { modalBadge, modalIcon, modalTitle, modalSubtitle, modalBody }, getPanelCtx());
-      modalBackdrop.classList.add('open');
       if (!silent) audio.playInteract();
     }
 
@@ -901,9 +906,8 @@
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
       activeModal = 'arena';
-      menuBackdrop.classList.remove('open');
+      setBackdropState(true, false);
       battleUI.renderHub({ modalBadge, modalIcon, modalTitle, modalSubtitle, modalBody }, getBattleCtx());
-      modalBackdrop.classList.add('open');
       if (!silent) audio.playInteract();
     }
 
@@ -915,7 +919,7 @@
       activeCreatureTarget = null;
       lastOpenedFromSanctuary = false;
       activeModal = 'inspect';
-      menuBackdrop.classList.remove('open');
+      setBackdropState(true, false);
 
       if (target.isCreature) {
         if (callbacks.onVisitLandmark) callbacks.onVisitLandmark(target.id);
@@ -945,7 +949,7 @@
         if (callbacks.onVisitLandmark) callbacks.onVisitLandmark(target.id);
         activeModal = 'house';
         panels.renderHouseUpgradeView(target, { modalBadge, modalIcon, modalTitle, modalSubtitle, modalBody }, getPanelCtx());
-        modalBackdrop.classList.add('open');
+        setBackdropState(true, false);
         audio.playInteract();
         return;
       }
@@ -956,7 +960,7 @@
 
       if (target.eggs && target.eggs.length > 0) {
         renderIncubatorView(target, false);
-        modalBackdrop.classList.add('open');
+        setBackdropState(true, false);
         return;
       }
 
@@ -979,7 +983,7 @@
       }
 
       modalBody.innerHTML = html;
-      modalBackdrop.classList.add('open');
+      setBackdropState(true, false);
     }
 
     function openMenuModal() {
@@ -992,8 +996,7 @@
       lastOpenedFromSanctuary = false;
       if (callbacks.onMenuOpen) callbacks.onMenuOpen();
       activeModal = 'menu';
-      modalBackdrop.classList.remove('open');
-      menuBackdrop.classList.add('open');
+      setBackdropState(false, true);
       audio.playClick();
     }
 
@@ -1005,8 +1008,7 @@
       lastOpenedFromSanctuary = false;
       if (!activeModal) return false;
       activeModal = null;
-      modalBackdrop.classList.remove('open');
-      menuBackdrop.classList.remove('open');
+      setBackdropState(false, false);
       if (!silent) audio.playClose();
       restoreFocusTrigger();
       return true;

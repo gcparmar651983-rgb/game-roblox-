@@ -324,9 +324,9 @@
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, config.MAX_DPR);
-      camera.viewW = Math.max(1, rect.width);
-      camera.viewH = Math.max(1, rect.height);
+      const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, config.MAX_DPR));
+      camera.viewW = Math.max(1, rect.width || 1);
+      camera.viewH = Math.max(1, rect.height || 1);
       camera.dpr = dpr;
       canvas.width = Math.round(camera.viewW * dpr);
       canvas.height = Math.round(camera.viewH * dpr);
@@ -351,6 +351,29 @@
         config.CAMERA.MIN_ZOOM,
         Math.min(config.CAMERA.MAX_ZOOM, camera.targetZoom + delta)
       );
+      return camera.targetZoom;
+    }
+
+    function setZoom(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return camera.targetZoom;
+      userAdjustedZoom = true;
+      camera.targetZoom = Math.max(config.CAMERA.MIN_ZOOM, Math.min(config.CAMERA.MAX_ZOOM, n));
+      camera.zoom = camera.targetZoom;
+      return camera.targetZoom;
+    }
+
+    function resetAutoZoom() {
+      userAdjustedZoom = false;
+      resize();
+    }
+
+    function getZoomState() {
+      return {
+        zoom: camera.zoom,
+        targetZoom: camera.targetZoom,
+        userAdjustedZoom,
+      };
     }
 
     function recenter(player) {
@@ -1136,6 +1159,9 @@
     return {
       resize,
       adjustZoom,
+      setZoom,
+      resetAutoZoom,
+      getZoomState,
       recenter,
       getPromptY,
       render,

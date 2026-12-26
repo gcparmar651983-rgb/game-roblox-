@@ -188,12 +188,26 @@
     }
   }
 
+  function persistSession() {
+    if (!save || !save.setSession) return;
+    const zState = renderer.getZoomState ? renderer.getZoomState() : { targetZoom: null, userAdjustedZoom: false };
+    save.setSession({
+      lastX: Math.round(player.x * 10) / 10,
+      lastY: Math.round(player.y * 10) / 10,
+      zoom: zState.userAdjustedZoom ? Math.round(zState.targetZoom * 1000) / 1000 : null,
+    });
+  }
+
   ui = global.PHUI.createUI(config, audio, {
     onRecenter: () => renderer.recenter(player),
-    onZoom: (delta) => renderer.adjustZoom(delta),
+    onZoom: (delta) => {
+      renderer.adjustZoom(delta);
+      persistSession();
+    },
     onResetPlayer: () => {
       player.reset();
       renderer.recenter(player);
+      persistSession();
     },
     onToggleTouch: () => {
       const next = !input.shouldShowTouchControls();
@@ -226,6 +240,7 @@
       player.x = spot.x;
       player.y = spot.y;
       renderer.recenter(player);
+      persistSession();
       syncNearbyUi();
     },
     onCycleTimeMode: () => {
@@ -245,6 +260,7 @@
       }
       notifiedReady.clear();
       player.reset();
+      if (renderer.resetAutoZoom) renderer.resetAutoZoom();
       renderer.recenter(player);
       syncNearbyUi();
     },
@@ -299,6 +315,25 @@
     setTimeout(syncResponsiveLayout, 80);
   });
   syncResponsiveLayout();
+  // Stage 10: Restore last safe position & manual zoom from PHSave
+  if (save && save.getSession) {
+    const sess = save.getSession();
+    if (sess.lastX !== null && sess.lastY !== null) {
+      const safeStart = world.resolveCollisions(
+        sess.lastX,
+        sess.lastY,
+        player.radius,
+        config.PLAYER.START_X,
+        config.PLAYER.START_Y
+      );
+      player.x = safeStart.x;
+      player.y = safeStart.y;
+      player.updateProximity();
+    }
+    if (sess.zoom !== null && renderer.setZoom) {
+      renderer.setZoom(sess.zoom);
+    }
+  }
   renderer.recenter(player);
 
   let rafId = 0;
@@ -396,23 +431,46 @@
     }
   }
 
-  // Keep simulation smooth when switching tabs / backgrounding Android app
+  // Keep simulation smooth and persist position when switching tabs / backgrounding Android app
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       input.clearKeys();
+      persistSession();
+      if (audio && audio.clearPending) audio.clearPending();
       stopLoop();
     } else {
       startLoop();
     }
   });
+  window.addEventListener('pagehide', () => {
+    persistSession();
+    if (audio && audio.clearPending) audio.clearPending();
+  });
 
-  // Expose safe bridge hook for Android BackHandler
+  // Expose safe bridge hook for Android BackHandler and read-only QA diagnostics
   global.PocketHeistApp = {
     handleBack() {
       return ui.closeAllModals(false);
     },
     isModalOpen() {
       return ui.isModalOpen();
+    },
+    getDiagnostics() {
+      const zState = renderer.getZoomState ? renderer.getZoomState() : { zoom: 1, targetZoom: 1, userAdjustedZoom: false };
+      return {
+        stage: 10,
+        saveVersion: save.SAVE_VERSION,
+        modalOpen: ui.isModalOpen(),
+        battleActive: !!(ui.isBattleActive && ui.isBattleActive()),
+        spriteKeys: sprites && sprites.getRegisteredKeys ? sprites.getRegisteredKeys() : [],
+        lastX: Math.round(player.x * 10) / 10,
+        lastY: Math.round(player.y * 10) / 10,
+        zoom: Math.round(zState.zoom * 1000) / 1000,
+        targetZoom: Math.round(zState.targetZoom * 1000) / 1000,
+        userAdjustedZoom: zState.userAdjustedZoom,
+        touchShown: input.shouldShowTouchControls(),
+        muted: !!(audio && audio.isMuted && audio.isMuted()),
+      };
     },
   };
 

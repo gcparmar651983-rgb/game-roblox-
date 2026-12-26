@@ -61,9 +61,9 @@
       let html = pouchHtml();
       html += `
         <div class="sanctuary-tabs" role="tablist" aria-label="Market sections">
-          <button class="sanctuary-tab ${shopTab === 'supplies' ? 'active' : ''}" type="button" data-panel-action="shop-tab" data-tab="supplies">Supplies</button>
-          <button class="sanctuary-tab ${shopTab === 'decor' ? 'active' : ''}" type="button" data-panel-action="shop-tab" data-tab="decor">Decor</button>
-          <button class="sanctuary-tab ${shopTab === 'upgrades' ? 'active' : ''}" type="button" data-panel-action="shop-tab" data-tab="upgrades">Upgrades</button>
+          <button class="sanctuary-tab ${shopTab === 'supplies' ? 'active' : ''}" type="button" role="tab" aria-selected="${shopTab === 'supplies'}" data-panel-action="shop-tab" data-tab="supplies">Supplies</button>
+          <button class="sanctuary-tab ${shopTab === 'decor' ? 'active' : ''}" type="button" role="tab" aria-selected="${shopTab === 'decor'}" data-panel-action="shop-tab" data-tab="decor">Decor</button>
+          <button class="sanctuary-tab ${shopTab === 'upgrades' ? 'active' : ''}" type="button" role="tab" aria-selected="${shopTab === 'upgrades'}" data-panel-action="shop-tab" data-tab="upgrades">Upgrades</button>
         </div>`;
 
       if (shopTab === 'supplies') {

@@ -154,6 +154,18 @@
     };
   }
 
+  function sanitizeSession(rawSession) {
+    const s = rawSession && typeof rawSession === 'object' && !Array.isArray(rawSession) ? rawSession : {};
+    const hasX = Number.isFinite(Number(s.lastX));
+    const hasY = Number.isFinite(Number(s.lastY));
+    const hasZ = Number.isFinite(Number(s.zoom));
+    return {
+      lastX: hasX && s.lastX !== null ? clampNumber(s.lastX, null, 0, 1680) : null,
+      lastY: hasY && s.lastY !== null ? clampNumber(s.lastY, null, 0, 1120) : null,
+      zoom: hasZ && s.zoom !== null ? clampNumber(s.zoom, null, 0.78, 1.32) : null,
+    };
+  }
+
   function buildDefaults(config) {
     const hud = (config && config.HUD_INITIAL) || {};
     return {
@@ -204,6 +216,11 @@
         rivalCooldowns: {},
         history: [],
       },
+      session: {
+        lastX: null,
+        lastY: null,
+        zoom: null,
+      },
       updatedAt: 0,
     };
   }
@@ -242,6 +259,7 @@
       economy: sanitizeEconomy(raw.economy),
       living: sanitizeLiving(raw.living),
       arena,
+      session: sanitizeSession(raw.session),
       updatedAt: clampNumber(raw.updatedAt, 0, 0),
     };
   }
@@ -295,6 +313,11 @@
         clearedRivalIds: s.arena.clearedRivalIds.slice(),
         rivalCooldowns: { ...s.arena.rivalCooldowns },
         history: s.arena.history.map((h) => ({ ...h })),
+      },
+      session: {
+        lastX: s.session.lastX,
+        lastY: s.session.lastY,
+        zoom: s.session.zoom,
       },
       updatedAt: s.updatedAt,
     };
@@ -758,6 +781,28 @@
       return save();
     }
 
+    function getSession() {
+      return {
+        lastX: state.session.lastX,
+        lastY: state.session.lastY,
+        zoom: state.session.zoom,
+      };
+    }
+
+    function setSession(patch) {
+      if (!patch || typeof patch !== 'object') return false;
+      if (patch.lastX !== undefined) {
+        state.session.lastX = patch.lastX === null ? null : clampNumber(patch.lastX, state.session.lastX, 0, 1680);
+      }
+      if (patch.lastY !== undefined) {
+        state.session.lastY = patch.lastY === null ? null : clampNumber(patch.lastY, state.session.lastY, 0, 1120);
+      }
+      if (patch.zoom !== undefined) {
+        state.session.zoom = patch.zoom === null ? null : clampNumber(patch.zoom, state.session.zoom, 0.78, 1.32);
+      }
+      return save();
+    }
+
     load();
 
     return {
@@ -812,6 +857,8 @@
       hasClearedRival,
       getRivalCooldownReadyAt,
       recordBattleResult,
+      getSession,
+      setSession,
     };
   }
 
