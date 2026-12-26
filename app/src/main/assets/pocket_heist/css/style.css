@@ -657,7 +657,8 @@ body {
 }
 
 /* ---------- STAGE 2 CREATURE INFO PANEL ---------- */
-.modal-badge.rarity-common {
+.modal-badge.rarity-common,
+.modal-badge.rarity-classic {
   background: linear-gradient(180deg, #52b862, #328541);
   color: #f6fff4;
 }
@@ -672,7 +673,14 @@ body {
   color: #eef4ff;
 }
 
-.modal-icon-box.portrait-common {
+.modal-badge.rarity-legendary {
+  background: linear-gradient(180deg, #ffe46e, #d98212);
+  color: #2f1a03;
+  box-shadow: 0 0 12px rgba(255, 212, 82, 0.55);
+}
+
+.modal-icon-box.portrait-common,
+.modal-icon-box.portrait-classic {
   background: radial-gradient(circle at 35% 30%, #dcf8a4, #4ca650);
 }
 
@@ -682,6 +690,10 @@ body {
 
 .modal-icon-box.portrait-epic {
   background: radial-gradient(circle at 35% 30%, #c8e6ff, #4c45a3);
+}
+
+.modal-icon-box.portrait-legendary {
+  background: radial-gradient(circle at 35% 30%, #fff9c8, #e89a1c);
 }
 
 .modal-icon-box .creature-portrait-svg {
@@ -699,7 +711,8 @@ body {
   margin-bottom: 12px;
 }
 
-.creature-hero.hero-common {
+.creature-hero.hero-common,
+.creature-hero.hero-classic {
   background: linear-gradient(135deg, rgba(206, 245, 168, 0.7), rgba(132, 212, 134, 0.42));
 }
 
@@ -709,6 +722,11 @@ body {
 
 .creature-hero.hero-epic {
   background: linear-gradient(135deg, rgba(214, 224, 255, 0.8), rgba(124, 120, 232, 0.32));
+}
+
+.creature-hero.hero-legendary {
+  background: linear-gradient(135deg, rgba(255, 248, 198, 0.92), rgba(248, 190, 62, 0.42));
+  border-color: rgba(210, 140, 18, 0.65);
 }
 
 .creature-hero .creature-portrait-svg {
@@ -734,7 +752,8 @@ body {
   color: #ffffff;
 }
 
-.rarity-pill.pill-common {
+.rarity-pill.pill-common,
+.rarity-pill.pill-classic {
   background: #379147;
 }
 
@@ -744,6 +763,11 @@ body {
 
 .rarity-pill.pill-epic {
   background: #4e46b0;
+}
+
+.rarity-pill.pill-legendary {
+  background: linear-gradient(180deg, #e89c14, #b56806);
+  color: #fffbe0;
 }
 
 .creature-personality {
@@ -861,12 +885,32 @@ body {
   background: linear-gradient(90deg, #3bbf6d, #9be870);
 }
 
+.egg-progress-fill.fill-sage {
+  background: linear-gradient(90deg, #6e9472, #b8e0a4);
+}
+
 .egg-progress-fill.fill-amber {
   background: linear-gradient(90deg, #e86b2a, #ffd662);
 }
 
+.egg-progress-fill.fill-aqua {
+  background: linear-gradient(90deg, #259bb2, #8ff3ff);
+}
+
 .egg-progress-fill.fill-violet {
   background: linear-gradient(90deg, #5d56d6, #7fe8ff);
+}
+
+.egg-progress-fill.fill-crimson {
+  background: linear-gradient(90deg, #b83d46, #ffb87a);
+}
+
+.egg-progress-fill.fill-gold {
+  background: linear-gradient(90deg, #d88f12, #fff4a6);
+}
+
+.egg-progress-fill.fill-celestial {
+  background: linear-gradient(90deg, #4b5fd6, #fff0a8);
 }
 
 .egg-action-btn {
@@ -935,7 +979,8 @@ body {
   animation: glowPulse 1.1s ease-in-out infinite;
 }
 
-.hatch-glow.glow-common {
+.hatch-glow.glow-common,
+.hatch-glow.glow-classic {
   background: radial-gradient(circle, rgba(162, 244, 128, 0.9), rgba(162, 244, 128, 0));
 }
 
@@ -945,6 +990,10 @@ body {
 
 .hatch-glow.glow-epic {
   background: radial-gradient(circle, rgba(142, 224, 255, 0.92), rgba(124, 120, 232, 0));
+}
+
+.hatch-glow.glow-legendary {
+  background: radial-gradient(circle, rgba(255, 238, 120, 0.96), rgba(255, 180, 50, 0));
 }
 
 @keyframes glowPulse {
@@ -1164,6 +1213,63 @@ body {
   transition: width 0.25s ease;
 }
 
+.sanctuary-cat-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.sanctuary-cat-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.sanctuary-cat-tab {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 2px solid rgba(58, 35, 20, 0.22);
+  background: rgba(255, 255, 255, 0.52);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.sanctuary-cat-tab:active {
+  transform: scale(0.95);
+}
+
+.sanctuary-cat-tab.active {
+  color: #ffffff;
+  border-color: var(--wood-dark);
+  background: linear-gradient(180deg, #5e503f, #3f3326);
+}
+
+.sanctuary-cat-tab.cat-classic.active {
+  background: linear-gradient(180deg, #52b862, #328541);
+}
+
+.sanctuary-cat-tab.cat-rare.active {
+  background: linear-gradient(180deg, #f0a43b, #c26a19);
+}
+
+.sanctuary-cat-tab.cat-epic.active {
+  background: linear-gradient(180deg, #7470e6, #423c99);
+}
+
+.sanctuary-cat-tab.cat-legendary.active {
+  background: linear-gradient(180deg, #ffe26a, #cf7a0c);
+  color: #2f1a03;
+}
+
 .sanctuary-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1198,6 +1304,21 @@ body {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin-bottom: 12px;
+}
+
+.sanctuary-card.rarity-border-epic {
+  border-color: rgba(98, 92, 208, 0.56);
+}
+
+.sanctuary-card.rarity-border-legendary {
+  border-color: rgba(226, 158, 22, 0.8);
+  box-shadow: 0 0 0 1px rgba(255, 214, 88, 0.35);
+}
+
+.sanctuary-mini-rarity {
+  font-size: 7.5px;
+  padding: 2px 6px;
+  margin-top: 1px;
 }
 
 .sanctuary-card {
@@ -1482,12 +1603,16 @@ body {
   width: 100%;
 }
 
-@media (max-width: 380px) {
+@media (max-width: 420px) {
+  .egg-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
   .sanctuary-grid {
+    grid-template-columns: repeat(2, 1fr);
     gap: 6px;
   }
   .sanctuary-card {
-    padding: 8px 4px 7px;
+    padding: 8px 5px 7px;
   }
 }
 

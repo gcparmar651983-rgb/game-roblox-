@@ -12,9 +12,9 @@
       id: 'fernpip',
       name: 'Fernpip',
       species: 'Meadow Sproutling',
-      rarity: 'Common',
-      rarityKey: 'common',
-      badge: 'COMMON CREATURE',
+      rarity: 'Classic',
+      rarityKey: 'classic',
+      badge: 'CLASSIC CREATURE',
       homeX: 775,
       homeY: 765,
       wanderRadius: 38,
@@ -27,12 +27,45 @@
       habitat: 'Sunmeadow Wildflowers',
       personality: 'Cheerful & Curious',
       auraColor: 'rgba(164, 240, 128, 0.75)',
+      moteOffsetY: 18,
+      moteInterval: 1.05,
+      moteRadius: 3.2,
       description:
         'A plump meadow sproutling drawn to ripe berries and dappled sunbeams. Its petal collar perks up and bounces happily whenever Scout stops by.',
       details: [
-        { label: 'Rarity', value: 'Common' },
+        { label: 'Category', value: 'Classic' },
         { label: 'Habitat', value: 'Southern Flower Meadow' },
         { label: 'Temperament', value: 'Gentle & Playful' },
+      ],
+    },
+    {
+      id: 'pebblepup',
+      name: 'Pebblepup',
+      species: 'Mossy Cairn Pup',
+      rarity: 'Classic',
+      rarityKey: 'classic',
+      badge: 'CLASSIC CREATURE',
+      homeX: 608,
+      homeY: 762,
+      wanderRadius: 36,
+      radius: 18,
+      speed: 42,
+      interactRadius: 80,
+      promptLabel: 'Meet Pebblepup',
+      shortKey: 'E',
+      promptOffsetY: 58,
+      habitat: 'West Meadow Stones',
+      personality: 'Steady & Affectionate',
+      auraColor: 'rgba(168, 224, 178, 0.72)',
+      moteOffsetY: 20,
+      moteInterval: 1.0,
+      moteRadius: 3.0,
+      description:
+        'A snuggly stone-furred pup wearing a tiny tuft of spring moss on its ears. It loves rolling warm pebbles near the Market Basket and napping in sunny patches.',
+      details: [
+        { label: 'Category', value: 'Classic' },
+        { label: 'Habitat', value: 'West Meadow Stones' },
+        { label: 'Temperament', value: 'Calm & Loyal' },
       ],
     },
     {
@@ -54,12 +87,45 @@
       habitat: 'Timberveil Lawn',
       personality: 'Alert & Spirited',
       auraColor: 'rgba(255, 190, 96, 0.8)',
+      moteOffsetY: 24,
+      moteInterval: 0.72,
+      moteRadius: 2.8,
       description:
         'A nimble hearth-fox sporting glowing amber ear tips and a fluffy flame-tipped tail. It loves trotting around the warm stones near Timberveil Cottage.',
       details: [
-        { label: 'Rarity', value: 'Rare' },
+        { label: 'Category', value: 'Rare' },
         { label: 'Habitat', value: 'Cottage Sunlit Lawn' },
         { label: 'Temperament', value: 'Lively & Loyal' },
+      ],
+    },
+    {
+      id: 'rippleotter',
+      name: 'Rippleotter',
+      species: 'Springtide Otter',
+      rarity: 'Rare',
+      rarityKey: 'rare',
+      badge: 'RARE CREATURE',
+      homeX: 1260,
+      homeY: 552,
+      wanderRadius: 34,
+      radius: 19,
+      speed: 48,
+      interactRadius: 84,
+      promptLabel: 'Greet Rippleotter',
+      shortKey: 'E',
+      promptOffsetY: 64,
+      habitat: 'Whispering Pond Bank',
+      personality: 'Playful & Breezy',
+      auraColor: 'rgba(98, 224, 246, 0.82)',
+      moteOffsetY: 22,
+      moteInterval: 0.74,
+      moteRadius: 3.0,
+      description:
+        'A sleek turquoise otter that skips glossy dew-stones across the pond edge. It clutches a tiny pearl charm and greets visitors with cheerful chirps.',
+      details: [
+        { label: 'Category', value: 'Rare' },
+        { label: 'Habitat', value: 'North Pond Shore' },
+        { label: 'Temperament', value: 'Cheerful & Quick' },
       ],
     },
     {
@@ -81,12 +147,105 @@
       habitat: 'Pond & Hatchery Ridge',
       personality: 'Calm & Watchful',
       auraColor: 'rgba(116, 224, 255, 0.85)',
+      moteOffsetY: 32,
+      moteInterval: 0.62,
+      moteRadius: 2.8,
       description:
         'A regal storm-feline drawn to the steady hum of the island crystals. From the eastern ridge, it keeps quiet watch over the pond and resting hatchery eggs.',
       details: [
-        { label: 'Rarity', value: 'Epic' },
+        { label: 'Category', value: 'Epic' },
         { label: 'Habitat', value: 'Eastern Crystal Ridge' },
         { label: 'Temperament', value: 'Poised & Protective' },
+      ],
+    },
+    {
+      id: 'amberowl',
+      name: 'Amberowl',
+      species: 'Lantern Horned Owl',
+      rarity: 'Epic',
+      rarityKey: 'epic',
+      badge: 'EPIC CREATURE',
+      homeX: 598,
+      homeY: 290,
+      wanderRadius: 30,
+      radius: 20,
+      speed: 40,
+      interactRadius: 88,
+      promptLabel: 'Observe Amberowl',
+      shortKey: 'E',
+      promptOffsetY: 74,
+      habitat: 'North-West Dusk Pines',
+      personality: 'Wise & Warm',
+      auraColor: 'rgba(255, 146, 126, 0.84)',
+      moteOffsetY: 30,
+      moteInterval: 0.64,
+      moteRadius: 3.0,
+      description:
+        'A plumed dusk-owl whose crimson feathers glow softly like paper lanterns beneath the pines. It guides lost travelers back to Timberveil Cottage after sundown.',
+      details: [
+        { label: 'Category', value: 'Epic' },
+        { label: 'Habitat', value: 'North-West Dusk Pines' },
+        { label: 'Temperament', value: 'Serene & Sharp-Eyed' },
+      ],
+    },
+    {
+      id: 'solarisstag',
+      name: 'Solarisstag',
+      species: 'Suncrest Stag',
+      rarity: 'Legendary',
+      rarityKey: 'legendary',
+      badge: 'LEGENDARY CREATURE',
+      homeX: 1142,
+      homeY: 295,
+      wanderRadius: 32,
+      radius: 22,
+      speed: 46,
+      interactRadius: 94,
+      promptLabel: 'Approach Solarisstag',
+      shortKey: 'E',
+      promptOffsetY: 88,
+      habitat: 'North-East Sunlit Clearing',
+      personality: 'Noble & Radiant',
+      auraColor: 'rgba(255, 224, 108, 0.92)',
+      moteOffsetY: 38,
+      moteInterval: 0.5,
+      moteRadius: 3.3,
+      description:
+        'A storied sanctuary stag crowned with gilded leaf antlers that bloom wherever it pauses. Sunmeadow elders say golden clover sprouts along its morning trail.',
+      details: [
+        { label: 'Category', value: 'Legendary' },
+        { label: 'Habitat', value: 'North-East Sunlit Clearing' },
+        { label: 'Temperament', value: 'Graceful & Benevolent' },
+      ],
+    },
+    {
+      id: 'astralkirin',
+      name: 'Astralkirin',
+      species: 'Starfall Kirin',
+      rarity: 'Legendary',
+      rarityKey: 'legendary',
+      badge: 'LEGENDARY CREATURE',
+      homeX: 840,
+      homeY: 384,
+      wanderRadius: 28,
+      radius: 23,
+      speed: 48,
+      interactRadius: 96,
+      promptLabel: 'Approach Astralkirin',
+      shortKey: 'E',
+      promptOffsetY: 92,
+      habitat: 'Crystal Grove Approach',
+      personality: 'Mythic & Serene',
+      auraColor: 'rgba(196, 228, 255, 0.94)',
+      moteOffsetY: 40,
+      moteInterval: 0.46,
+      moteRadius: 3.4,
+      description:
+        'A celestial guardian shimmering with starlit scales and a drifting sapphire-gold mane. Drawn down from twilight skies by the resonance of the Azure Crystals.',
+      details: [
+        { label: 'Category', value: 'Legendary' },
+        { label: 'Habitat', value: 'Crystal Grove Approach' },
+        { label: 'Temperament', value: 'Majestic & Tranquil' },
       ],
     },
   ];
@@ -99,14 +258,14 @@
       y: def.homeY,
       targetX: def.homeX,
       targetY: def.homeY,
-      facingX: idx === 2 ? -1 : 1,
+      facingX: idx % 2 === 1 ? -1 : 1,
       facingY: 0.2,
       state: 'idle',
-      stateTimer: 1.4 + idx * 0.9,
-      animPhase: idx * 2.1,
+      stateTimer: 1.4 + (idx % 4) * 0.65,
+      animPhase: idx * 1.7,
       moving: false,
       greeted: false,
-      moteTimer: idx * 0.45,
+      moteTimer: (idx % 5) * 0.3,
       moteQueue: [],
     }));
 
@@ -127,24 +286,18 @@
         const isCompanion = !!companionId && c.id === companionId;
         c.isCompanion = isCompanion;
 
-        // Ambient personality motes (pollen leaf, hearth ember, cyan spark)
+        // Ambient personality motes
         c.moteTimer += dt;
-        const moteInterval = isCompanion
-          ? 0.55
-          : c.id === 'tempestlynx'
-            ? 0.62
-            : c.id === 'bramblefox'
-              ? 0.72
-              : 1.05;
+        const moteInterval = isCompanion ? 0.52 : c.moteInterval || 0.85;
         if (c.moteTimer >= moteInterval && c.moteQueue.length < 6) {
           c.moteTimer = 0;
           const ox = (Math.random() - 0.5) * 26;
           c.moteQueue.push({
             x: c.x + ox,
-            y: c.y - (c.id === 'tempestlynx' ? 32 : c.id === 'bramblefox' ? 24 : 18),
+            y: c.y - (c.moteOffsetY || 22),
             vx: (Math.random() - 0.5) * 10,
             vy: -12 - Math.random() * 10,
-            r: isCompanion ? 3.4 : c.id === 'fernpip' ? 3.2 : 2.8,
+            r: isCompanion ? 3.5 : c.moteRadius || 3.0,
             color: isCompanion && Math.random() < 0.35 ? 'rgba(255, 224, 112, 0.9)' : c.auraColor,
           });
         }

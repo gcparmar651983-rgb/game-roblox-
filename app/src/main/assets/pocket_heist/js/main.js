@@ -56,7 +56,11 @@
 
   function hasReadyEgg() {
     const st = getEggStates();
-    return st.verdant === 'ready' || st.ember === 'ready' || st.storm === 'ready';
+    const keys = Object.keys(st);
+    for (let i = 0; i < keys.length; i++) {
+      if (st[keys[i]] === 'ready') return true;
+    }
+    return false;
   }
 
   function getCreatureById(id) {

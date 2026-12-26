@@ -523,6 +523,17 @@ Because no `.git/` repository exists in this workspace, **exact commit history c
 9. ~~**Stage 9 — External SVG Sprite Pack & Final QA**~~ — **DONE** (`pocket-heist-stage9.html`)
 10. ~~**Stage 10 — Release QA Readiness, Session Persistence & Accessibility**~~ — **DONE** (`pocket-heist-stage10.html`)
 11. ~~**Stage 11 — Offline QA Hardening, Cooldown Fixes & Resume Resilience**~~ — **DONE** (`pocket-heist-stage11.html`)
-12. **Deferred / Future — Stage 12+ (Stop & Review First):**
+12. **Pet Roster & Category Expansion (`pocket-heist-stage12.html`) — DONE:**
+    - Expanded sanctuary roster from 3 to **8 creatures** (2 per category):
+      - **Classic:** `Fernpip` (relabelled from Common → Classic, `rarityKey: 'classic'`), **`Pebblepup`** (*Mossy Cairn Pup*, West Meadow Stones).
+      - **Rare:** `Bramblefox`, **`Rippleotter`** (*Springtide Otter*, North Pond Shore).
+      - **Epic:** `Tempestlynx`, **`Amberowl`** (*Lantern Horned Owl*, North-West Dusk Pines).
+      - **Legendary:** **`Solarisstag`** (*Suncrest Stag*, North-East Sunlit Clearing), **`Astralkirin`** (*Starfall Kirin*, Crystal Grove Approach).
+    - **Sanctuary Category Filters (`js/ui.js`, `css/style.css`):** Added horizontally scrollable category tabs (`All`, `Classic`, `Rare`, `Epic`, `Legendary`) with live counts alongside scoped `All / Hatched / Wild` status tabs, `role="tab"`, `aria-selected`, rarity mini-pills on discovered cards, subtle Epic/Legendary border accents, and preserved Stage 9 anti-spoiler Mystery Sighting masking.
+    - **Procedural Sprites, Eggs & SVG Art (`js/sprites.js`, `js/world.js`, `js/ui.js`):** Added 5 custom animated Canvas sprites, 5 matching hatchery eggs (`sage`, `aqua`, `crimson`, `gold`, `celestial`) with smart 3-slot nest prioritization (ready → incubating → idle → hatched), unique SVG portraits/eggs, and CSS progress fills/glows for Classic & Legendary tiers.
+    - **Dynamic Ready Checks, Combat & Economy (`js/main.js`, `js/renderer.js`, `js/battle.js`, `js/economy.js`):** Replaced hardcoded `verdant`/`ember`/`storm` egg checks with dynamic key iteration; added resource affinities, combat stats, 3 signature moves each, 5 sparring partners, and the Legendary **`Sunspire Sanctum`** rival island; added **`Legend Keeper`** milestone and dynamic `stats.total` milestone targets.
+    - **Compatibility & Verification:** `SAVE_VERSION = 1` preserved with full Stage 1–11 save compatibility; `MainActivity.kt`, `AndroidManifest.xml`, and `pocket-heist-stage1.html`–`pocket-heist-stage11.html` untouched; 6/6 headless Node/`vm` QA checks passed; `compile_applet` succeeded; standalone `pocket-heist-stage12.html` generated (`485,390` B).
+13. **Deferred / Future (Stop & Review First):**
     - Physical Android hardware & desktop Chrome execution of the manual QA checklist (Section 6).
     - Real-time multiplayer PvP, live player raiding, leaderboards, and cloud sync (requires explicit opt-in for Firebase Auth/Firestore, Google Sign-In, and Android `INTERNET` permission).
+

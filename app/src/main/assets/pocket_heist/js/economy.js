@@ -13,7 +13,7 @@
       color: '#E0526F',
       glow: 'rgba(244, 114, 142, 0.72)',
       sellValue: 12,
-      affinity: ['fernpip', 'bramblefox'],
+      affinity: ['fernpip', 'bramblefox', 'amberowl'],
     },
     dew: {
       id: 'dew',
@@ -22,7 +22,7 @@
       color: '#4CC9F0',
       glow: 'rgba(116, 224, 255, 0.76)',
       sellValue: 15,
-      affinity: ['tempestlynx'],
+      affinity: ['tempestlynx', 'rippleotter', 'pebblepup'],
     },
     shards: {
       id: 'shards',
@@ -31,7 +31,7 @@
       color: '#72A8FF',
       glow: 'rgba(138, 196, 255, 0.8)',
       sellValue: 22,
-      affinity: ['bramblefox', 'tempestlynx'],
+      affinity: ['bramblefox', 'tempestlynx', 'astralkirin', 'amberowl'],
     },
     clover: {
       id: 'clover',
@@ -40,7 +40,7 @@
       color: '#F5C445',
       glow: 'rgba(255, 228, 116, 0.78)',
       sellValue: 25,
-      affinity: ['fernpip'],
+      affinity: ['fernpip', 'pebblepup', 'solarisstag'],
     },
   };
 

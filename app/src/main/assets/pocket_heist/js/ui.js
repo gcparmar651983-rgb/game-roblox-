@@ -33,22 +33,49 @@
       check: (stats) => ({ done: stats.hatched >= 1, cur: Math.min(1, stats.hatched), target: 1 }),
     },
     {
+      id: 'legendary_keeper',
+      title: 'Legend Keeper',
+      desc: 'Hatch any Legendary creature',
+      coins: 120,
+      xp: 45,
+      check: (stats) => ({
+        done: (stats.legendaryHatched || 0) >= 1,
+        cur: Math.min(1, stats.legendaryHatched || 0),
+        target: 1,
+      }),
+    },
+    {
       id: 'island_explorer',
       title: 'Island Explorer',
-      desc: 'Discover all 3 wild creatures',
-      coins: 50,
-      xp: 25,
-      check: (stats) => ({ done: stats.discovered >= 3, cur: Math.min(3, stats.discovered), target: 3 }),
+      desc: 'Discover all wild creatures on the island',
+      coins: 80,
+      xp: 35,
+      check: (stats) => ({ done: stats.discovered >= stats.total, cur: Math.min(stats.total, stats.discovered), target: stats.total }),
     },
     {
       id: 'full_sanctuary',
       title: 'Full Sanctuary',
-      desc: 'Hatch all 3 Sunmeadow creatures',
-      coins: 150,
-      xp: 50,
-      check: (stats) => ({ done: stats.hatched >= 3, cur: Math.min(3, stats.hatched), target: 3 }),
+      desc: 'Hatch every Sunmeadow creature',
+      coins: 250,
+      xp: 80,
+      check: (stats) => ({ done: stats.hatched >= stats.total, cur: Math.min(stats.total, stats.hatched), target: stats.total }),
     },
   ];
+
+  const CATEGORY_TABS = [
+    { id: 'all', label: 'All' },
+    { id: 'classic', label: 'Classic' },
+    { id: 'rare', label: 'Rare' },
+    { id: 'epic', label: 'Epic' },
+    { id: 'legendary', label: 'Legendary' },
+  ];
+
+  function matchesCategory(creature, catId) {
+    if (!catId || catId === 'all') return true;
+    const key = (creature && creature.rarityKey) || '';
+    if (catId === 'classic') return key === 'classic' || key === 'common';
+    return key === catId;
+  }
 
   function getBondInfo(petCount) {
     const count = Math.max(0, petCount || 0);
@@ -62,20 +89,50 @@
     if (id === 'fernpip') {
       return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_fp" cx="38%" cy="30%" r="70%"><stop offset="0%" stop-color="#EEFFAD"/><stop offset="60%" stop-color="#8FD150"/><stop offset="100%" stop-color="#4B963B"/></radialGradient></defs><g transform="translate(44,44)"><g fill="#F07BAE" stroke="#4B1F36" stroke-width="2.2"><ellipse cx="0" cy="-24" rx="9" ry="15"/><ellipse cx="17" cy="-17" rx="9" ry="15" transform="rotate(45 17 -17)"/><ellipse cx="24" cy="0" rx="9" ry="15" transform="rotate(90 24 0)"/><ellipse cx="17" cy="17" rx="9" ry="15" transform="rotate(135 17 17)"/><ellipse cx="0" cy="24" rx="9" ry="15"/><ellipse cx="-17" cy="17" rx="9" ry="15" transform="rotate(-135 -17 17)"/><ellipse cx="-24" cy="0" rx="9" ry="15" transform="rotate(90 -24 0)"/><ellipse cx="-17" cy="-17" rx="9" ry="15" transform="rotate(-45 -17 -17)"/></g><ellipse cx="-5" cy="-26" rx="9" ry="5" transform="rotate(-24 -5 -26)" fill="#6DC44A" stroke="#243C1B" stroke-width="2.4"/><circle cx="0" cy="0" r="21" fill="url(#cp_fp)" stroke="#243C1B" stroke-width="3"/><circle cx="-7" cy="-2" r="4" fill="#231D19"/><circle cx="8" cy="-2" r="4" fill="#231D19"/><circle cx="-8.2" cy="-3.5" r="1.4" fill="#FFF"/><circle cx="6.8" cy="-3.5" r="1.4" fill="#FFF"/><ellipse cx="-12" cy="5" rx="4" ry="2.4" fill="rgba(242,118,152,0.5)"/><ellipse cx="13" cy="5" rx="4" ry="2.4" fill="rgba(242,118,152,0.5)"/><path d="M-4 6Q1 11 6 6" fill="none" stroke="#2D3A1F" stroke-width="2.4" stroke-linecap="round"/></g></svg>`;
     }
+    if (id === 'pebblepup') {
+      return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_pp" cx="38%" cy="30%" r="70%"><stop offset="0%" stop-color="#E4ECE2"/><stop offset="65%" stop-color="#98AA9D"/><stop offset="100%" stop-color="#5E7065"/></radialGradient></defs><g transform="translate(44,48)"><ellipse cx="-22" cy="0" rx="10" ry="16" transform="rotate(20 -22 0)" fill="#708276" stroke="#26312A" stroke-width="2.6"/><ellipse cx="22" cy="0" rx="10" ry="16" transform="rotate(-20 22 0)" fill="#708276" stroke="#26312A" stroke-width="2.6"/><ellipse cx="0" cy="-2" rx="22" ry="19" fill="url(#cp_pp)" stroke="#26312A" stroke-width="3"/><ellipse cx="-6" cy="-21" rx="9" ry="5" transform="rotate(-20 -6 -21)" fill="#73BE5E" stroke="#243C1B" stroke-width="2.2"/><ellipse cx="7" cy="-20" rx="7" ry="4.5" transform="rotate(22 7 -20)" fill="#8AD170" stroke="#243C1B" stroke-width="2.2"/><ellipse cx="0" cy="8" rx="12" ry="7.5" fill="#EDF2E8"/><circle cx="-8.5" cy="-3" r="4.2" fill="#232924"/><circle cx="8.5" cy="-3" r="4.2" fill="#232924"/><circle cx="-9.8" cy="-4.5" r="1.4" fill="#FFF"/><circle cx="7.2" cy="-4.5" r="1.4" fill="#FFF"/><ellipse cx="0" cy="5.5" rx="4.5" ry="3.2" fill="#303830"/></g></svg>`;
+    }
     if (id === 'bramblefox') {
       return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_bf" cx="40%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFCA72"/><stop offset="60%" stop-color="#EF723C"/><stop offset="100%" stop-color="#B13B22"/></radialGradient></defs><g transform="translate(44,48)"><path d="M-19-8L-26-34L-4-16Z" fill="#D9562F" stroke="#331A12" stroke-width="2.6"/><path d="M-26-34L-21-22L-13-22Z" fill="#FFE070"/><path d="M19-8L26-34L4-16Z" fill="#D9562F" stroke="#331A12" stroke-width="2.6"/><path d="M26-34L21-22L13-22Z" fill="#FFE070"/><path d="M-4-20L-9-38M-7-29L-1-34M4-20L9-38M7-29L1-34" stroke="#E5AE58" stroke-width="3" stroke-linecap="round"/><path d="M-22 10Q0 30 22 10L16 20Q0 34-16 20Z" fill="#FFF2D6" stroke="#4B2A1A" stroke-width="2.4"/><ellipse cx="0" cy="-1" rx="22" ry="18" fill="url(#cp_bf)" stroke="#331A12" stroke-width="3"/><ellipse cx="0" cy="8" rx="13" ry="8.5" fill="#FFF2D6"/><circle cx="0" cy="6" r="4" fill="#2B1B14"/><circle cx="-9" cy="-4" r="4.4" fill="#2B1A12"/><circle cx="9" cy="-4" r="4.4" fill="#2B1A12"/><circle cx="-9" cy="-3.5" r="2.2" fill="#FFE46B"/><circle cx="9" cy="-3.5" r="2.2" fill="#FFE46B"/><circle cx="-10.2" cy="-5.2" r="1.2" fill="#FFF"/><circle cx="7.8" cy="-5.2" r="1.2" fill="#FFF"/></g></svg>`;
+    }
+    if (id === 'rippleotter') {
+      return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_ro" cx="38%" cy="28%" r="70%"><stop offset="0%" stop-color="#B0F8FF"/><stop offset="55%" stop-color="#3DB3C6"/><stop offset="100%" stop-color="#1D677B"/></radialGradient></defs><g transform="translate(44,48)"><circle cx="-19" cy="-16" r="7.5" fill="#2A8A9D" stroke="#153E49" stroke-width="2.6"/><circle cx="19" cy="-16" r="7.5" fill="#2A8A9D" stroke="#153E49" stroke-width="2.6"/><ellipse cx="0" cy="0" rx="23" ry="18.5" fill="url(#cp_ro)" stroke="#153E49" stroke-width="3"/><ellipse cx="0" cy="7.5" rx="14.5" ry="9" fill="#E8FCFF"/><circle cx="0" cy="24" r="6" fill="#FFF7D6" stroke="#366E84" stroke-width="2.2"/><circle cx="-9" cy="-4" r="4" fill="#172A32"/><circle cx="9" cy="-4" r="4" fill="#172A32"/><circle cx="-10.2" cy="-5.5" r="1.3" fill="#FFF"/><circle cx="7.8" cy="-5.5" r="1.3" fill="#FFF"/><ellipse cx="0" cy="4.5" rx="4.2" ry="3" fill="#1D4452"/><path d="M-4 9Q0 12 4 9" fill="none" stroke="#1D4452" stroke-width="2.1" stroke-linecap="round"/></g></svg>`;
+    }
+    if (id === 'amberowl') {
+      return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_ao" cx="38%" cy="28%" r="70%"><stop offset="0%" stop-color="#FFC28A"/><stop offset="55%" stop-color="#D45750"/><stop offset="100%" stop-color="#6B2230"/></radialGradient></defs><g transform="translate(44,48)"><path d="M-19-8L-26-34L-5-18Z" fill="#FFC46E" stroke="#38131E" stroke-width="2.6"/><path d="M19-8L26-34L5-18Z" fill="#FFC46E" stroke="#38131E" stroke-width="2.6"/><ellipse cx="0" cy="2" rx="22" ry="20" fill="url(#cp_ao)" stroke="#38131E" stroke-width="3"/><ellipse cx="-8" cy="-2" rx="9" ry="9.5" fill="#FFECC8" stroke="#8C362E" stroke-width="1.8"/><ellipse cx="8" cy="-2" rx="9" ry="9.5" fill="#FFECC8" stroke="#8C362E" stroke-width="1.8"/><circle cx="-8" cy="-2" r="4.6" fill="#2A1419"/><circle cx="8" cy="-2" r="4.6" fill="#2A1419"/><circle cx="-8" cy="-2" r="2.2" fill="#FFDC62"/><circle cx="8" cy="-2" r="2.2" fill="#FFDC62"/><path d="M-4 4L4 4L0 11Z" fill="#F2982E" stroke="#4D240B" stroke-width="1.8"/></g></svg>`;
+    }
+    if (id === 'solarisstag') {
+      return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_ss" cx="40%" cy="28%" r="72%"><stop offset="0%" stop-color="#FFFCE0"/><stop offset="55%" stop-color="#F2B83E"/><stop offset="100%" stop-color="#9A5B10"/></radialGradient></defs><g transform="translate(44,50)"><path d="M-11-16L-20-38M-15-26L-26-30M-16-28L-9-36M11-16L20-38M15-26L26-30M16-28L9-36" stroke="#FFE478" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="-29" r="6" fill="#FFF9C8" stroke="#9A610C" stroke-width="2"/><ellipse cx="-19" cy="-10" rx="8" ry="4.5" transform="rotate(-24 -19 -10)" fill="#7AD462" stroke="#2D4A1E" stroke-width="2"/><ellipse cx="19" cy="-10" rx="8" ry="4.5" transform="rotate(24 19 -10)" fill="#7AD462" stroke="#2D4A1E" stroke-width="2"/><ellipse cx="0" cy="-1" rx="20" ry="18" fill="url(#cp_ss)" stroke="#523009" stroke-width="3"/><ellipse cx="0" cy="8" rx="11" ry="7" fill="#FFF6D6"/><circle cx="-7.5" cy="-3" r="3.6" fill="#362008"/><circle cx="7.5" cy="-3" r="3.6" fill="#362008"/><circle cx="-8.6" cy="-4.3" r="1.3" fill="#FFF"/><circle cx="6.4" cy="-4.3" r="1.3" fill="#FFF"/><ellipse cx="0" cy="6" rx="3.4" ry="2.4" fill="#4A2A0A"/></g></svg>`;
+    }
+    if (id === 'astralkirin') {
+      return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_ak" cx="38%" cy="26%" r="72%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="48%" stop-color="#96BCFF"/><stop offset="100%" stop-color="#3540A6"/></radialGradient></defs><g transform="translate(44,50)"><ellipse cx="0" cy="-29" rx="20" ry="5.5" fill="none" stroke="#FFE488" stroke-width="3"/><path d="M-4-16L0-40L6-16Z" fill="#FFF4B8" stroke="#6E5212" stroke-width="2"/><circle cx="-16" cy="-10" r="8" fill="#FFE68C" stroke="#5A3E0C" stroke-width="2"/><circle cx="16" cy="-10" r="8" fill="#FFE68C" stroke="#5A3E0C" stroke-width="2"/><ellipse cx="0" cy="0" rx="21" ry="18" fill="url(#cp_ak)" stroke="#1D235C" stroke-width="3"/><ellipse cx="0" cy="8" rx="12" ry="7" fill="#EDF3FF"/><circle cx="-8" cy="-3" r="4" fill="#1C2254"/><circle cx="8" cy="-3" r="4" fill="#1C2254"/><circle cx="-8" cy="-3" r="2" fill="#8CF6FF"/><circle cx="8" cy="-3" r="2" fill="#8CF6FF"/><circle cx="-9.2" cy="-4.4" r="1.1" fill="#FFF"/><circle cx="6.8" cy="-4.4" r="1.1" fill="#FFF"/></g></svg>`;
     }
     return `<svg viewBox="0 0 88 88" class="creature-portrait-svg"><defs><radialGradient id="cp_tl" cx="38%" cy="28%" r="70%"><stop offset="0%" stop-color="#D2D7FF"/><stop offset="55%" stop-color="#807BE8"/><stop offset="100%" stop-color="#443E94"/></radialGradient></defs><g transform="translate(44,48)"><path d="M-24 6L-32 22L-14 24L0 18L14 24L32 22L24 6Z" fill="#4B459E" stroke="#1E1B44" stroke-width="2.6"/><path d="M-20-8L-25-35L-4-16Z" fill="#6E68D8" stroke="#221E4D" stroke-width="2.6"/><path d="M-25-35L-21-22L-13-22Z" fill="#7DF0FF"/><path d="M20-8L25-35L4-16Z" fill="#6E68D8" stroke="#221E4D" stroke-width="2.6"/><path d="M25-35L21-22L13-22Z" fill="#7DF0FF"/><path d="M0-28L5-18L0-12L-5-18Z" fill="#8CF3FF" stroke="#223070" stroke-width="1.8"/><ellipse cx="0" cy="0" rx="23" ry="18.5" fill="url(#cp_tl)" stroke="#221E4D" stroke-width="3"/><ellipse cx="0" cy="8" rx="13" ry="7.8" fill="#E8EDFF"/><circle cx="0" cy="5.5" r="3.6" fill="#332C5E"/><ellipse cx="-9.5" cy="-3.5" rx="4.8" ry="3.8" transform="rotate(-10 -9.5 -3.5)" fill="#1D223C"/><ellipse cx="9.5" cy="-3.5" rx="4.8" ry="3.8" transform="rotate(10 9.5 -3.5)" fill="#1D223C"/><circle cx="-9.5" cy="-3.2" r="2.2" fill="#7AF3FF"/><circle cx="9.5" cy="-3.2" r="2.2" fill="#7AF3FF"/><circle cx="-10.8" cy="-4.8" r="1.1" fill="#FFF"/><circle cx="8.2" cy="-4.8" r="1.1" fill="#FFF"/></g></svg>`;
   }
 
   function eggSvg(tint) {
     if (tint === 'emerald') {
-      return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg1" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#D7FFB4"/><stop offset="55%" stop-color="#45BE77"/><stop offset="100%" stop-color="#1B6D47"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg1)" stroke="#243025" stroke-width="3"/><path d="M12 30Q24 20 36 32M13 40Q24 32 35 42" fill="none" stroke="#F8E28A" stroke-width="3" stroke-linecap="round"/><ellipse cx="17" cy="18" rx="4" ry="8" transform="rotate(14 17 18)" fill="rgba(255,255,255,0.42)"/></svg>`;
+      return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg_em" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#D7FFB4"/><stop offset="55%" stop-color="#45BE77"/><stop offset="100%" stop-color="#1B6D47"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg_em)" stroke="#243025" stroke-width="3"/><path d="M12 30Q24 20 36 32M13 40Q24 32 35 42" fill="none" stroke="#F8E28A" stroke-width="3" stroke-linecap="round"/><ellipse cx="17" cy="18" rx="4" ry="8" transform="rotate(14 17 18)" fill="rgba(255,255,255,0.42)"/></svg>`;
+    }
+    if (tint === 'sage') {
+      return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg_sg" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#EAF5E4"/><stop offset="55%" stop-color="#87AD88"/><stop offset="100%" stop-color="#48664C"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg_sg)" stroke="#2A342B" stroke-width="3"/><ellipse cx="18" cy="30" rx="5.5" ry="3.8" fill="#5D7D5C"/><ellipse cx="30" cy="39" rx="5" ry="3.2" fill="#5D7D5C"/><ellipse cx="26" cy="16" rx="6" ry="3" transform="rotate(-24 26 16)" fill="#B8E89A"/></svg>`;
     }
     if (tint === 'amber') {
-      return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg2" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFF2AE"/><stop offset="52%" stop-color="#F27D49"/><stop offset="100%" stop-color="#A83626"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg2)" stroke="#382018" stroke-width="3"/><path d="M10 46Q17 24 24 36Q31 20 38 46Z" fill="#FFE68A"/><circle cx="24" cy="20" r="5" fill="#FFB35C"/><ellipse cx="17" cy="18" rx="4" ry="8" transform="rotate(14 17 18)" fill="rgba(255,255,255,0.4)"/></svg>`;
+      return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg_am" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFF2AE"/><stop offset="52%" stop-color="#F27D49"/><stop offset="100%" stop-color="#A83626"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg_am)" stroke="#382018" stroke-width="3"/><path d="M10 46Q17 24 24 36Q31 20 38 46Z" fill="#FFE68A"/><circle cx="24" cy="20" r="5" fill="#FFB35C"/><ellipse cx="17" cy="18" rx="4" ry="8" transform="rotate(14 17 18)" fill="rgba(255,255,255,0.4)"/></svg>`;
     }
-    return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg3" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#EDF6FF"/><stop offset="52%" stop-color="#7696F2"/><stop offset="100%" stop-color="#3E439B"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg3)" stroke="#232548" stroke-width="3"/><path d="M10 26L19 32L25 20L32 29L39 24" fill="none" stroke="#BDF0FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="40" r="2.6" fill="#FFFFFF"/><circle cx="30" cy="42" r="2.2" fill="#FFFFFF"/><ellipse cx="17" cy="18" rx="4" ry="8" transform="rotate(14 17 18)" fill="rgba(255,255,255,0.45)"/></svg>`;
+    if (tint === 'aqua') {
+      return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg_aq" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#DCFAFF"/><stop offset="52%" stop-color="#3BB5C9"/><stop offset="100%" stop-color="#19647A"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg_aq)" stroke="#173842" stroke-width="3"/><path d="M9 30Q16 23 24 30T39 30M10 40Q17 33 24 40T38 40" fill="none" stroke="#C9FAFF" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="17" cy="18" rx="4" ry="8" transform="rotate(14 17 18)" fill="rgba(255,255,255,0.42)"/></svg>`;
+    }
+    if (tint === 'crimson') {
+      return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg_cr" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFD8B8"/><stop offset="52%" stop-color="#CF5B56"/><stop offset="100%" stop-color="#6A2434"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg_cr)" stroke="#381622" stroke-width="3"/><path d="M12 40Q24 22 36 40M14 24Q24 14 34 24" fill="none" stroke="#FFD396" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="17" cy="18" rx="4" ry="8" transform="rotate(14 17 18)" fill="rgba(255,255,255,0.38)"/></svg>`;
+    }
+    if (tint === 'gold') {
+      return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg_gd" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFFCE0"/><stop offset="52%" stop-color="#F2BC38"/><stop offset="100%" stop-color="#9A5C0C"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg_gd)" stroke="#543208" stroke-width="3"/><ellipse cx="24" cy="30" rx="11" ry="15" fill="none" stroke="#FFF9D4" stroke-width="2.8"/><circle cx="24" cy="23" r="4.5" fill="#FFFFFF"/><ellipse cx="16" cy="17" rx="3.8" ry="7.5" transform="rotate(14 16 17)" fill="rgba(255,255,255,0.48)"/></svg>`;
+    }
+    if (tint === 'celestial') {
+      return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg_cl" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="48%" stop-color="#7BA4FF"/><stop offset="100%" stop-color="#282870"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg_cl)" stroke="#1D2056" stroke-width="3"/><ellipse cx="24" cy="30" rx="14" ry="5.5" transform="rotate(-18 24 30)" fill="none" stroke="#FFE488" stroke-width="2.4"/><circle cx="17" cy="21" r="2.2" fill="#FFF8CC"/><circle cx="30" cy="37" r="2.4" fill="#FFF8CC"/><circle cx="25" cy="14" r="1.8" fill="#FFFFFF"/></svg>`;
+    }
+    return `<svg viewBox="0 0 48 56" class="egg-art"><defs><radialGradient id="eg_vi" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#EDF6FF"/><stop offset="52%" stop-color="#7696F2"/><stop offset="100%" stop-color="#3E439B"/></radialGradient></defs><path d="M24 4C35 4 42 21 40 36C38 48 31 52 24 52C17 52 10 48 8 36C6 21 13 4 24 4Z" fill="url(#eg_vi)" stroke="#232548" stroke-width="3"/><path d="M10 26L19 32L25 20L32 29L39 24" fill="none" stroke="#BDF0FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="40" r="2.6" fill="#FFFFFF"/><circle cx="30" cy="42" r="2.2" fill="#FFFFFF"/><ellipse cx="17" cy="18" rx="4" ry="8" transform="rotate(14 17 18)" fill="rgba(255,255,255,0.45)"/></svg>`;
   }
 
   function createUI(config, audio, callbacks, save) {
@@ -127,6 +184,7 @@
     let activeCreatureTarget = null;
     let lastOpenedFromSanctuary = false;
     let sanctuaryFilter = 'all';
+    let sanctuaryCategory = 'all';
     let lastRenderedEggKey = '';
 
     const economy = global.PHEconomy || null;
@@ -189,15 +247,20 @@
 
     function getSanctuaryStats() {
       const list = callbacks.getAllCreatures ? callbacks.getAllCreatures() : [];
-      const total = list.length || 3;
+      const total = list.length || 8;
       let hatched = 0;
       let discovered = 0;
+      let legendaryHatched = 0;
       for (let i = 0; i < list.length; i++) {
         const c = list[i];
-        if (save && save.isCreatureHatched && save.isCreatureHatched(c.id)) hatched += 1;
+        const isHatched = !!(save && save.isCreatureHatched && save.isCreatureHatched(c.id));
+        if (isHatched) {
+          hatched += 1;
+          if (c.rarityKey === 'legendary') legendaryHatched += 1;
+        }
         if (save && save.isCreatureDiscovered && save.isCreatureDiscovered(c.id)) discovered += 1;
       }
-      const stats = { hatched, discovered, total };
+      const stats = { hatched, discovered, total, legendaryHatched };
       let claimable = 0;
       for (let i = 0; i < SANCTUARY_MILESTONES.length; i++) {
         const m = SANCTUARY_MILESTONES[i];
@@ -208,7 +271,7 @@
       const eggsReady = eggStates
         ? Object.keys(eggStates).filter((k) => eggStates[k] === 'ready').length
         : 0;
-      return { hatched, discovered, total, claimable, eggsReady };
+      return { hatched, discovered, total, legendaryHatched, claimable, eggsReady };
     }
 
     function syncSanctuaryBadge() {
@@ -753,6 +816,11 @@
       modalTitle.textContent = 'Sanctuary Journal';
       modalSubtitle.textContent = 'Sunmeadow Isle Creature Collection';
 
+      const categoryPool = list.filter((c) => matchesCategory(c, sanctuaryCategory));
+      const catTotal = categoryPool.length;
+      const catHatched = categoryPool.filter((c) => !!(save && save.isCreatureHatched && save.isCreatureHatched(c.id))).length;
+      const catWild = catTotal - catHatched;
+
       let html = `
         <div class="sanctuary-summary">
           <div class="sanctuary-stats">
@@ -763,14 +831,23 @@
             <div class="sanctuary-progress-fill" style="width:${pct.toFixed(0)}%"></div>
           </div>
         </div>
-        <div class="sanctuary-tabs" role="tablist" aria-label="Filter creatures">
-          <button class="sanctuary-tab ${sanctuaryFilter === 'all' ? 'active' : ''}" type="button" role="tab" aria-selected="${sanctuaryFilter === 'all'}" data-sanctuary-action="filter" data-filter="all">All (${stats.total})</button>
-          <button class="sanctuary-tab ${sanctuaryFilter === 'hatched' ? 'active' : ''}" type="button" role="tab" aria-selected="${sanctuaryFilter === 'hatched'}" data-sanctuary-action="filter" data-filter="hatched">Hatched (${stats.hatched})</button>
-          <button class="sanctuary-tab ${sanctuaryFilter === 'wild' ? 'active' : ''}" type="button" role="tab" aria-selected="${sanctuaryFilter === 'wild'}" data-sanctuary-action="filter" data-filter="wild">Wild (${stats.total - stats.hatched})</button>
+        <div class="sanctuary-cat-tabs" role="tablist" aria-label="Filter creatures by category">`;
+
+      CATEGORY_TABS.forEach((cat) => {
+        const count = list.filter((c) => matchesCategory(c, cat.id)).length;
+        const active = sanctuaryCategory === cat.id;
+        html += `<button class="sanctuary-cat-tab cat-${cat.id} ${active ? 'active' : ''}" type="button" role="tab" aria-selected="${active}" data-sanctuary-action="category" data-category="${cat.id}">${cat.label} (${count})</button>`;
+      });
+
+      html += `</div>
+        <div class="sanctuary-tabs" role="tablist" aria-label="Filter creatures by status">
+          <button class="sanctuary-tab ${sanctuaryFilter === 'all' ? 'active' : ''}" type="button" role="tab" aria-selected="${sanctuaryFilter === 'all'}" data-sanctuary-action="filter" data-filter="all">All (${catTotal})</button>
+          <button class="sanctuary-tab ${sanctuaryFilter === 'hatched' ? 'active' : ''}" type="button" role="tab" aria-selected="${sanctuaryFilter === 'hatched'}" data-sanctuary-action="filter" data-filter="hatched">Hatched (${catHatched})</button>
+          <button class="sanctuary-tab ${sanctuaryFilter === 'wild' ? 'active' : ''}" type="button" role="tab" aria-selected="${sanctuaryFilter === 'wild'}" data-sanctuary-action="filter" data-filter="wild">Wild (${catWild})</button>
         </div>
         <div class="sanctuary-grid">`;
 
-      const filtered = list.filter((c) => {
+      const filtered = categoryPool.filter((c) => {
         const owned = !!(save && save.isCreatureHatched && save.isCreatureHatched(c.id));
         if (sanctuaryFilter === 'hatched') return owned;
         if (sanctuaryFilter === 'wild') return !owned;
@@ -778,10 +855,11 @@
       });
 
       if (filtered.length === 0) {
+        const catLabel = (CATEGORY_TABS.find((t) => t.id === sanctuaryCategory) || { label: 'All' }).label;
         html += `<div class="sanctuary-empty">${
           sanctuaryFilter === 'hatched'
-            ? 'No creatures hatched yet — visit the Egg Hatchery to welcome your first friend!'
-            : 'Every Sunmeadow creature has hatched and joined your Sanctuary!'
+            ? `No ${catLabel === 'All' ? '' : `${catLabel} `}creatures hatched yet — visit the Egg Hatchery to hatch one!`
+            : `Every ${catLabel === 'All' ? 'Sunmeadow' : catLabel} creature has hatched and joined your Sanctuary!`
         }</div>`;
       } else {
         filtered.forEach((c) => {
@@ -807,12 +885,12 @@
                 ? 'state-discovered'
                 : '';
           const cardCls = isCompanion
-            ? 'sanctuary-card is-companion'
+            ? `sanctuary-card is-companion rarity-border-${c.rarityKey}`
             : isOwned
-              ? 'sanctuary-card is-owned'
+              ? `sanctuary-card is-owned rarity-border-${c.rarityKey}`
               : !isDiscovered
                 ? 'sanctuary-card is-wild'
-                : 'sanctuary-card';
+                : `sanctuary-card rarity-border-${c.rarityKey}`;
 
           html += `
             <button class="${cardCls}" type="button" data-sanctuary-action="inspect-creature" data-creature-id="${c.id}">
@@ -822,7 +900,11 @@
               </div>
               <span class="sanctuary-state-pill ${stateCls}">${stateLabel}</span>
               <div class="sanctuary-card-name">${isDiscovered ? c.name : 'Unknown'}</div>
-              <div class="sanctuary-card-meta">${isDiscovered ? c.rarity : c.habitat}</div>
+              ${
+                isDiscovered
+                  ? `<span class="rarity-pill pill-${c.rarityKey} sanctuary-mini-rarity">${c.rarity.toUpperCase()}</span>`
+                  : `<div class="sanctuary-card-meta">${c.habitat}</div>`
+              }
               ${isOwned ? `<div class="bond-mini-track" aria-hidden="true"><div class="bond-mini-fill" style="width:${bond.pct.toFixed(0)}%"></div></div>` : ''}
             </button>`;
         });
@@ -972,7 +1054,7 @@
       if (target.isCreature) {
         if (callbacks.onVisitLandmark) callbacks.onVisitLandmark(target.id);
         renderCreatureDetail(target, false);
-        if (target.rarityKey === 'epic' || target.rarityKey === 'rare') audio.playEggChime();
+        if (target.rarityKey === 'legendary' || target.rarityKey === 'epic' || target.rarityKey === 'rare') audio.playEggChime();
         else audio.playInteract();
         return;
       }
@@ -1191,6 +1273,11 @@
       const sBtn = e.target && e.target.closest ? e.target.closest('[data-sanctuary-action]') : null;
       if (sBtn) {
         const sAction = sBtn.getAttribute('data-sanctuary-action');
+        if (sAction === 'category') {
+          sanctuaryCategory = sBtn.getAttribute('data-category') || 'all';
+          openSanctuaryModal(false);
+          return;
+        }
         if (sAction === 'filter') {
           sanctuaryFilter = sBtn.getAttribute('data-filter') || 'all';
           openSanctuaryModal(false);
@@ -1215,7 +1302,7 @@
                 (save.isCreatureDiscovered && save.isCreatureDiscovered(cId)));
             renderCreatureDetail(creature, true);
             if (!known) audio.playClick();
-            else if (creature.rarityKey === 'epic' || creature.rarityKey === 'rare') audio.playEggChime();
+            else if (creature.rarityKey === 'legendary' || creature.rarityKey === 'epic' || creature.rarityKey === 'rare') audio.playEggChime();
             else audio.playInteract();
           }
           return;

@@ -902,7 +902,7 @@
       const eggReady =
         target.id === 'egg_incubator' &&
         eggStates &&
-        (eggStates.verdant === 'ready' || eggStates.ember === 'ready' || eggStates.storm === 'ready');
+        Object.keys(eggStates).some((k) => eggStates[k] === 'ready');
       const worldMeta = typeof getWorldMeta === 'function' ? getWorldMeta() : null;
       const isForageCooling =
         target.type === 'forage_node' &&

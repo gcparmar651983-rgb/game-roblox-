@@ -1,6 +1,6 @@
 {
   "name": "Pocket Heist",
-  "description": "Stage 11 offline QA-hardened Sunmeadow Isle edition resolving strict session-save numeric validation, live in-place creature Sniff Treasure & Pet cooldown timers, non-disruptive Sunberry Treat bonding, in-place Arena raid cooldown unlocking without focus drops, overnight daily task rollover on app resume, Cottage LV 2 bonus copy clarity, and expanded read-only QA diagnostics — preserving all Stage 1–10 features (persistent player position & zoom, background/mute audio timer cancellation, ARIA tab & modal accessibility, external storybook SVG overlays loaded atomically via PHArtPack, anti-spoiler Sanctuary mystery sightings, dynamic Day/Golden/Twilight lighting, 3 creatures, hatching, foraging, Meadow Market, upgrades, decor, Daily Tasks, Fast Travel, offline Turn-Based Sparring Arena & NPC Rival Island Raids, and safe localStorage persistence).",
+  "description": "Sunmeadow Isle creature sanctuary edition featuring 8 collectible pets across Classic, Rare, Epic, and Legendary categories with scrollable Sanctuary category and status filter tabs, matching hatchery eggs, custom animated sprites and SVG portraits, foraging affinities, the Legend Keeper milestone, Arena sparring and Legendary Sunspire Sanctum rival raid, dynamic lighting, Daily Tasks, Fast Travel, and full offline localStorage persistence compatible with existing saves.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
