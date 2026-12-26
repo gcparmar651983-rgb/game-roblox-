@@ -23,11 +23,13 @@
   const signpostDef = world.INTERACTION_TARGETS.find((t) => t.id === 'signpost');
   const notifiedReady = new Set();
 
-  // Stage 6: Ensure today's 3 rotating daily tasks are initialized
-  if (economy && economy.getTodayKey && economy.pickDailyTasks && save.syncDailyTasks) {
+  // Stage 6/11: Ensure today's 3 rotating daily tasks are initialized (also re-checked on resume)
+  function ensureDailyTasksSynced() {
+    if (!economy || !economy.getTodayKey || !economy.pickDailyTasks || !save.syncDailyTasks) return false;
     const todayKey = economy.getTodayKey();
-    save.syncDailyTasks(todayKey, economy.pickDailyTasks(todayKey, 0));
+    return save.syncDailyTasks(todayKey, economy.pickDailyTasks(todayKey, 0));
   }
+  ensureDailyTasksSynced();
 
   function getEggStates() {
     const out = {};
@@ -439,6 +441,9 @@
       if (audio && audio.clearPending) audio.clearPending();
       stopLoop();
     } else {
+      if (ensureDailyTasksSynced() && ui && ui.syncSanctuaryBadge) {
+        ui.syncSanctuaryBadge();
+      }
       startLoop();
     }
   });
@@ -457,8 +462,13 @@
     },
     getDiagnostics() {
       const zState = renderer.getZoomState ? renderer.getZoomState() : { zoom: 1, targetZoom: 1, userAdjustedZoom: false };
+      const snap = save.get();
+      const claimableTasks =
+        save.getClaimableTaskCount && economy && economy.DAILY_TASKS
+          ? save.getClaimableTaskCount(economy.DAILY_TASKS)
+          : 0;
       return {
-        stage: 10,
+        stage: 11,
         saveVersion: save.SAVE_VERSION,
         modalOpen: ui.isModalOpen(),
         battleActive: !!(ui.isBattleActive && ui.isBattleActive()),
@@ -470,6 +480,12 @@
         userAdjustedZoom: zState.userAdjustedZoom,
         touchShown: input.shouldShowTouchControls(),
         muted: !!(audio && audio.isMuted && audio.isMuted()),
+        pendingAudioTimers: audio && audio.getPendingCount ? audio.getPendingCount() : 0,
+        taskDate: snap.living ? snap.living.taskDate : '',
+        claimableTasks,
+        hatchedCount: Array.isArray(snap.hatchedCreatures) ? snap.hatchedCreatures.length : 0,
+        discoveredCount: Array.isArray(snap.discoveredCreatures) ? snap.discoveredCreatures.length : 0,
+        updatedAt: snap.updatedAt || 0,
       };
     },
   };

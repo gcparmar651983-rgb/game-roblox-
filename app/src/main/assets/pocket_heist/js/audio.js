@@ -82,6 +82,9 @@
     isMuted() {
       return muted;
     },
+    getPendingCount() {
+      return pendingTimers.length;
+    },
     clearPending,
     setMuted(val) {
       muted = !!val;

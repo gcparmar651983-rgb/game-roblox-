@@ -240,7 +240,6 @@
             const curStats = save && save.getArenaStats ? save.getArenaStats() : null;
             const cds = (curStats && curStats.rivalCooldowns) || {};
             let anyStillCooling = false;
-            let anyFinished = false;
             battle.RIVAL_ISLANDS.forEach((isl) => {
               const btn = els.modalBody.querySelector
                 ? els.modalBody.querySelector(`[data-rival-id="${isl.id}"]`)
@@ -253,11 +252,12 @@
                   btn.disabled = true;
                 }
               } else if (btn && btn.disabled) {
-                anyFinished = true;
+                btn.textContent = 'Raid!';
+                btn.disabled = false;
               }
             });
-            if (anyFinished || !anyStillCooling) {
-              renderHub(els, ctx);
+            if (!anyStillCooling) {
+              stopTimers();
             }
           }, 1000);
         }

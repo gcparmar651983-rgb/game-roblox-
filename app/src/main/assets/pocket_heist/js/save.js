@@ -156,13 +156,13 @@
 
   function sanitizeSession(rawSession) {
     const s = rawSession && typeof rawSession === 'object' && !Array.isArray(rawSession) ? rawSession : {};
-    const hasX = Number.isFinite(Number(s.lastX));
-    const hasY = Number.isFinite(Number(s.lastY));
-    const hasZ = Number.isFinite(Number(s.zoom));
+    const hasX = typeof s.lastX === 'number' && Number.isFinite(s.lastX);
+    const hasY = typeof s.lastY === 'number' && Number.isFinite(s.lastY);
+    const hasZ = typeof s.zoom === 'number' && Number.isFinite(s.zoom);
     return {
-      lastX: hasX && s.lastX !== null ? clampNumber(s.lastX, null, 0, 1680) : null,
-      lastY: hasY && s.lastY !== null ? clampNumber(s.lastY, null, 0, 1120) : null,
-      zoom: hasZ && s.zoom !== null ? clampNumber(s.zoom, null, 0.78, 1.32) : null,
+      lastX: hasX ? clampNumber(s.lastX, null, 0, 1680) : null,
+      lastY: hasY ? clampNumber(s.lastY, null, 0, 1120) : null,
+      zoom: hasZ ? clampNumber(s.zoom, null, 0.78, 1.32) : null,
     };
   }
 
@@ -478,12 +478,14 @@
       return state.sanctuary.lastPetAt[id] || 0;
     }
 
-    function recordPet(id, nowMs) {
+    function recordPet(id, nowMs, skipCooldown) {
       if (typeof id !== 'string' || state.hatchedCreatures.indexOf(id) === -1) return 0;
       const next = Math.min(99999, (state.sanctuary.petCounts[id] || 0) + 1);
       state.sanctuary.petCounts[id] = next;
-      const ts = clampNumber(nowMs, Date.now(), 0, Number.MAX_SAFE_INTEGER);
-      state.sanctuary.lastPetAt[id] = Math.floor(ts);
+      if (!skipCooldown) {
+        const ts = clampNumber(nowMs, Date.now(), 0, Number.MAX_SAFE_INTEGER);
+        state.sanctuary.lastPetAt[id] = Math.floor(ts);
+      }
       save();
       return next;
     }

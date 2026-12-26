@@ -119,6 +119,7 @@
     let lastFocusedEl = null;
     let toastTimer = null;
     let eggTickTimer = null;
+    let creatureTickTimer = null;
     let hatchRevealTimer = null;
     let resetConfirmTimer = null;
     let resetConfirmArmed = false;
@@ -494,8 +495,16 @@
       return { egg, status: states[egg.id] || 'idle' };
     }
 
+    function stopCreatureTimer() {
+      if (creatureTickTimer) {
+        clearInterval(creatureTickTimer);
+        creatureTickTimer = null;
+      }
+    }
+
     function stopModalTimers() {
       stopEggTimers();
+      stopCreatureTimer();
       if (battleUI && typeof battleUI.stopTimers === 'function') {
         battleUI.stopTimers();
       }
@@ -681,6 +690,45 @@
 
       modalBody.innerHTML = html;
       setBackdropState(true, false);
+
+      if (isOwned) {
+        const huntCdMs = economy ? economy.TREASURE_HUNT_COOLDOWN_MS || 12000 : 12000;
+        const initNow = Date.now();
+        const initPetRem = PET_COOLDOWN_MS - (initNow - lastPetAt);
+        const initHuntRem = (save && save.getLastHuntAt ? save.getLastHuntAt() : 0) + huntCdMs - initNow;
+        if (initPetRem > 0 || initHuntRem > 0) {
+          creatureTickTimer = setInterval(() => {
+            if (activeModal !== 'inspect' || !activeCreatureTarget || activeCreatureTarget.id !== target.id) {
+              stopCreatureTimer();
+              return;
+            }
+            const tNow = Date.now();
+            const petBtn = modalBody.querySelector ? modalBody.querySelector('[data-sanctuary-action="pet"]') : null;
+            const huntBtn = modalBody.querySelector ? modalBody.querySelector('[data-sanctuary-action="hunt"]') : null;
+            const pRem = PET_COOLDOWN_MS - (tNow - (save && save.getLastPetAt ? save.getLastPetAt(target.id) : 0));
+            const hRem = Math.max(0, Math.ceil(((save && save.getLastHuntAt ? save.getLastHuntAt() : 0) + huntCdMs - tNow) / 1000));
+            const curMult =
+              economy && economy.getBondHuntMultiplier && save
+                ? economy.getBondHuntMultiplier(save.getPetCount(target.id))
+                : 1;
+            if (petBtn) {
+              petBtn.textContent = pRem > 0 ? `Pet ${target.name}` : `Pet (+${PET_REWARD_COINS}g)`;
+            }
+            if (huntBtn) {
+              if (hRem > 0) {
+                huntBtn.textContent = `Sniffing (${hRem}s)`;
+                huntBtn.disabled = true;
+              } else {
+                huntBtn.textContent = `Sniff Treasure (${curMult}×)`;
+                huntBtn.disabled = false;
+              }
+            }
+            if (pRem <= 0 && hRem <= 0) {
+              stopCreatureTimer();
+            }
+          }, 500);
+        }
+      }
     }
 
     function openSanctuaryModal(silent) {
@@ -1245,8 +1293,8 @@
           save.addResource('sunberry_treat', -1);
           const prevTier = getBondInfo(save.getPetCount(cId)).tier;
           const nowMs = Date.now();
-          save.recordPet(cId, nowMs);
-          const nextCount = save.recordPet(cId, nowMs);
+          save.recordPet(cId, nowMs, true);
+          const nextCount = save.recordPet(cId, nowMs, true);
           const nextTier = getBondInfo(nextCount).tier;
           const rw = save.awardHatchReward(0, 15);
           syncHudProfile();

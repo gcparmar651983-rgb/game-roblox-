@@ -141,7 +141,7 @@
       } else {
         html += `<div class="milestone-heading">Sanctuary Upgrades</div><div class="shop-list">`;
         [
-          { id: 'house', name: 'Timberveil Cottage', cur: houseLv, perk: houseLv >= 3 ? '+25% coins on all activities' : houseLv === 2 ? '+10% bonus forage & sale coins' : 'Base cozy cottage' },
+          { id: 'house', name: 'Timberveil Cottage', cur: houseLv, perk: houseLv >= 3 ? '+25% coins on all activities' : houseLv === 2 ? '+10% bonus coins on all activities' : 'Base cozy cottage' },
           { id: 'incubator', name: 'Egg Incubation Station', cur: incLv, perk: incLv >= 3 ? '50% faster eggs • Warm -15s • +25% hatch reward' : incLv === 2 ? '30% faster eggs • Warm -12s' : 'Standard hatch speed • Warm -10s' },
         ].forEach((b) => {
           const next = economy.getNextUpgrade(b.id, b.cur);
